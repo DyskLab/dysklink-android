@@ -42,6 +42,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.text.font.FontWeight
@@ -91,19 +92,19 @@ data class DyskColors(
 
 val DarkColors = DyskColors(
     isDark = true,
-    ink = Color(0xFF090D13),
-    panel = Color(0xFF121822),
-    panelRaised = Color(0xFF1A2230),
-    stroke = Color(0x14FFFFFF),
-    textPrimary = Color(0xFFF2F5F9),
-    textSecondary = Color(0xFF98A3B3),
-    textFaint = Color(0xFF667081),
-    mint = Color(0xFF5EF2C2),
+    ink = Color(0xFF1E1E20),
+    panel = Color(0xFF2A2A2D),
+    panelRaised = Color(0xFF323236),
+    stroke = Color(0x12FFFFFF),
+    textPrimary = Color(0xFFF5F5F7),
+    textSecondary = Color(0xFF9A9AA2),
+    textFaint = Color(0xFF9A9AA1),
+    mint = Color(0xFF4DA3FF),
     sky = Color(0xFF4CC9F0),
     violet = Color(0xFF8B7BFF),
     amber = Color(0xFFFFC35C),
     coral = Color(0xFFFF6F7D),
-    mintText = Color(0xFF5EF2C2),
+    mintText = Color(0xFF6AB4FF),
     skyText = Color(0xFF4CC9F0),
     violetText = Color(0xFF8B7BFF),
     amberText = Color(0xFFFFC35C),
@@ -120,19 +121,19 @@ val DarkColors = DyskColors(
  */
 val LightColors = DyskColors(
     isDark = false,
-    ink = Color(0xFFF3F5F8),
+    ink = Color(0xFFF5F5F7),
     panel = Color(0xFFFFFFFF),
-    panelRaised = Color(0xFFE6EAF0),
-    stroke = Color(0x1A0B1220),
-    textPrimary = Color(0xFF111723),
-    textSecondary = Color(0xFF4F5B6C),
-    textFaint = Color(0xFF5F6A7B),
-    mint = Color(0xFF0FA67A),
+    panelRaised = Color(0xFFEDEDF0),
+    stroke = Color(0x17000000),
+    textPrimary = Color(0xFF1D1D1F),
+    textSecondary = Color(0xFF5F5F66),
+    textFaint = Color(0xFF65656D),
+    mint = Color(0xFF0A7AFF),
     sky = Color(0xFF1A8FC2),
     violet = Color(0xFF6A5AE0),
     amber = Color(0xFFC07F00),
     coral = Color(0xFFD9434F),
-    mintText = Color(0xFF057553),
+    mintText = Color(0xFF0A5FD0),
     skyText = Color(0xFF0B6A99),
     violetText = Color(0xFF5847D6),
     amberText = Color(0xFF8A5A00),
@@ -175,7 +176,13 @@ object Palette {
     /** White on dark, near-black on light: for faint fills, tracks, and rings, always with a low alpha. */
     val Contrast: Color @Composable @ReadOnlyComposable get() = LocalDyskColors.current.contrast
 
-    val Accent: Brush @Composable @ReadOnlyComposable get() = LocalDyskColors.current.let { Brush.linearGradient(listOf(it.mint, it.sky, it.violet)) }
+    /** The solid blue behind primary buttons and selected chips; always read with [OnFill] (white). */
+    val Fill: Color get() = Color(0xFF0A66E0)
+    val OnFill: Color get() = Color.White
+    /** White on the blue fill; dark ink on any other accent. */
+    fun onFill(background: Color): Color = if (background == Fill) OnFill else Color(0xFF090D13)
+    /** A solid brush of [Fill] (it used to be a gradient). */
+    val Accent: Brush get() = SolidColor(Fill)
 
     /** The text-safe version of an accent; any other colour comes back as it is. */
     @Composable
@@ -382,12 +389,12 @@ fun GlassCard(
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val shape = RoundedCornerShape(22.dp)
+    val shape = RoundedCornerShape(18.dp)
     Column(
         modifier = modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(Palette.Panel.copy(alpha = 0.86f))
+            .background(Palette.Panel.copy(alpha = 0.9f))
             .border(1.dp, Palette.Stroke, shape)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(18.dp),
@@ -427,7 +434,7 @@ fun PrimaryButton(text: String, modifier: Modifier = Modifier, onClick: () -> Un
             .padding(horizontal = 24.dp, vertical = 14.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, color = Palette.OnAccent, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1, softWrap = false)
+        Text(text, color = Palette.OnFill, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1, softWrap = false)
     }
 }
 

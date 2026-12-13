@@ -33,6 +33,8 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.QrCodeScanner
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -178,26 +180,28 @@ fun ScanScreen(peers: List<Peer>, preselected: String?, onBack: () -> Unit, send
                         Spacer(Modifier.height(8.dp))
                         Text(it, color = Palette.AmberText, fontSize = 12.sp, lineHeight = 17.sp)
                     }
-                    Spacer(Modifier.height(10.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text("Keep scanning", color = Palette.TextPrimary, fontSize = 14.sp)
-                            Text("Opens the camera again after each code. Press Back to stop.", color = Palette.TextFaint, fontSize = 12.sp)
-                        }
-                        Switch(checked = continuous, onCheckedChange = {
-                            continuous = it
-                            prefs.edit().putBoolean("continuous", it).apply()
-                        })
+                }
+            }
+
+            item {
+                ListGroup {
+                    ToggleRow(
+                        Icons.Rounded.QrCodeScanner, TileColor.Blue, "Keep scanning",
+                        "Opens the camera again after each code. Press Back to stop.",
+                        continuous,
+                    ) {
+                        continuous = it
+                        prefs.edit().putBoolean("continuous", it).apply()
                     }
                 }
             }
 
             if (targets.isNotEmpty()) item {
                 GlassCard {
-                    ScanTargetPicker("TYPE EACH CODE ON", targets, target) { target = it }
+                    ScanTargetPicker("Type each code on", targets, target) { target = it }
                     if (targetPeer != null) {
                         Spacer(Modifier.height(14.dp))
-                        Text("AFTER EACH CODE, PRESS", color = Palette.TextFaint, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+                        Text("After each code, press", color = Palette.TextSecondary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                         Spacer(Modifier.height(8.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             ScanSuffix.entries.forEach { option ->
@@ -239,11 +243,10 @@ fun ScanScreen(peers: List<Peer>, preselected: String?, onBack: () -> Unit, send
                 item {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            "HISTORY (${history.size})",
-                            color = Palette.TextFaint,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 1.2.sp,
+                            "History (${history.size})",
+                            color = Palette.TextSecondary,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold,
                             modifier = Modifier.weight(1f),
                         )
                         HeaderAction("Copy all") { copyText(context, ScanHistory.toText(history), "Scanned codes") }
@@ -356,8 +359,8 @@ private fun ResultCard(record: ScanRecord, typeOn: String?, onType: () -> Unit, 
     var confirmUrl by remember { mutableStateOf<String?>(null) }
     GlassCard {
         Text(
-            "${record.format} · ${content.label}".uppercase(),
-            color = Palette.MintText, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp,
+            "${record.format} · ${content.label}",
+            color = Palette.MintText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
         )
         Spacer(Modifier.height(8.dp))
         when (content) {

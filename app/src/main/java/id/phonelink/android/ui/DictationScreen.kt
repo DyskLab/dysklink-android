@@ -169,13 +169,13 @@ fun DictationScreen(macName: String, connected: Boolean, onBack: () -> Unit, kin
                         val on = option == language
                         Text(
                             option.label,
-                            color = if (on) Palette.OnAccent else Palette.TextSecondary,
+                            color = if (on) Palette.OnFill else Palette.TextSecondary,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.SemiBold,
                             modifier = Modifier
                                 .clip(CircleShape)
-                                .background(if (on) Palette.Mint else Palette.PanelRaised)
-                                .border(1.dp, if (on) Palette.Mint else Palette.Stroke, CircleShape)
+                                .background(if (on) Palette.Fill else Palette.PanelRaised)
+                                .border(1.dp, if (on) Palette.Fill else Palette.Stroke, CircleShape)
                                 .clickable(enabled = !wanted) {
                                     language = option
                                     prefs.edit().putString("language", option.name).apply()
@@ -198,7 +198,7 @@ fun DictationScreen(macName: String, connected: Boolean, onBack: () -> Unit, kin
                         Modifier
                             .size(96.dp)
                             .clip(CircleShape)
-                            .background(if (wanted) Palette.Coral else Palette.Mint)
+                            .background(if (wanted) Palette.Coral else Palette.Fill)
                             .clickable(enabled = available) {
                                 when {
                                     wanted -> stop()
@@ -211,7 +211,7 @@ fun DictationScreen(macName: String, connected: Boolean, onBack: () -> Unit, kin
                         androidx.compose.material3.Icon(
                             if (wanted) FlatIcons.stop else FlatIcons.mic,
                             contentDescription = if (wanted) "Stop" else "Talk",
-                            tint = Palette.OnAccent,
+                            tint = if (wanted) Palette.OnAccent else Palette.OnFill,
                             modifier = Modifier.size(42.dp),
                         )
                     }

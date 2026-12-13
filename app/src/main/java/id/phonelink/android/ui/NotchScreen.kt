@@ -357,11 +357,11 @@ private fun TaskInput(
             Modifier
                 .size(40.dp)
                 .clip(CircleShape)
-                .background(if (ready) Palette.Mint else Palette.Stroke)
+                .background(if (ready) Palette.Fill else Palette.Stroke)
                 .clickable(enabled = ready, onClick = onSubmit),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(icon, contentDescription = iconLabel, tint = if (ready) Palette.OnAccent else Palette.TextFaint, modifier = Modifier.size(22.dp))
+            Icon(icon, contentDescription = iconLabel, tint = if (ready) Palette.OnFill else Palette.TextFaint, modifier = Modifier.size(22.dp))
         }
     }
 }
@@ -386,11 +386,11 @@ private fun TaskRow(task: NotchTask, onToggle: () -> Unit, onRename: () -> Unit,
                 Modifier
                     .size(22.dp)
                     .clip(CircleShape)
-                    .background(if (task.done) Palette.Mint else Color.Transparent)
-                    .border(1.5.dp, if (task.done) Palette.Mint else Palette.TextFaint, CircleShape),
+                    .background(if (task.done) Palette.Fill else Color.Transparent)
+                    .border(1.5.dp, if (task.done) Palette.Fill else Palette.TextFaint, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
-                if (task.done) Icon(Icons.Default.Check, contentDescription = "Done", tint = Palette.OnAccent, modifier = Modifier.size(15.dp))
+                if (task.done) Icon(Icons.Default.Check, contentDescription = "Done", tint = Palette.OnFill, modifier = Modifier.size(15.dp))
             }
         }
         Text(

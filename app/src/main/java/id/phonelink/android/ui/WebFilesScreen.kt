@@ -19,6 +19,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.material.icons.rounded.Upload
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,20 +41,11 @@ import kotlinx.coroutines.delay
 @Composable
 fun WebFilesHomeCard(onOpen: () -> Unit) {
     val state by WebFiles.state.collectAsStateWithLifecycle()
-    GlassCard(onClick = onOpen) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            FlatIcon(Icons.Rounded.Language, if (state.running) Palette.Mint else Palette.Sky)
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text("Phone files in a browser", color = Palette.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                Text(
-                    if (state.running) "On at ${state.address?.removePrefix("http://")}" else "Get files from any laptop on the same Wi-Fi.",
-                    color = if (state.running) Palette.MintText else Palette.TextSecondary,
-                    fontSize = 12.sp,
-                )
-            }
-        }
-    }
+    ListRow(
+        Icons.Rounded.Language, if (state.running) TileColor.Green else TileColor.Blue, "Phone files in a browser",
+        if (state.running) "On at ${state.address?.removePrefix("http://")}" else "Get files from a laptop on the same Wi-Fi",
+        onClick = onOpen,
+    )
 }
 
 @Composable
@@ -87,7 +79,7 @@ fun WebFilesScreen(onBack: () -> Unit, onAllowFiles: () -> Unit) {
 
             GlassCard {
                 if (state.running) {
-                    Text("ON THE LAPTOP, OPEN", color = Palette.TextFaint, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+                    Text("On the laptop, open", color = Palette.TextSecondary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                     Spacer(Modifier.height(6.dp))
                     Text(
                         state.address.orEmpty(),
@@ -97,7 +89,7 @@ fun WebFilesScreen(onBack: () -> Unit, onAllowFiles: () -> Unit) {
                         fontFamily = FontFamily.Monospace,
                     )
                     Spacer(Modifier.height(14.dp))
-                    Text("AND ENTER THIS PIN", color = Palette.TextFaint, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+                    Text("And enter this PIN", color = Palette.TextSecondary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                     Spacer(Modifier.height(6.dp))
                     Text(
                         state.pin.orEmpty().chunked(3).joinToString(" "),
@@ -146,24 +138,14 @@ fun WebFilesScreen(onBack: () -> Unit, onAllowFiles: () -> Unit) {
                 }
             }
 
-            GlassCard {
-                var uploads by remember { mutableStateOf(WebFiles.allowsUploads(context)) }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text("Allow uploads", color = Palette.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                        Text(
-                            "The laptop can add files to the folder it has open. Existing files are never replaced or deleted.",
-                            color = Palette.TextSecondary, fontSize = 12.sp, lineHeight = 17.sp,
-                        )
-                    }
-                    androidx.compose.material3.Switch(
-                        checked = uploads,
-                        onCheckedChange = { uploads = it; WebFiles.setAllowsUploads(context, it) },
-                        modifier = Modifier.padding(start = 10.dp),
-                    )
-                }
+            var uploads by remember { mutableStateOf(WebFiles.allowsUploads(context)) }
+            ListGroup {
+                ToggleRow(
+                    Icons.Rounded.Upload, TileColor.Orange, "Allow uploads",
+                    "The laptop can add files to the folder it has open. Existing files are never replaced or deleted.",
+                    uploads,
+                ) { uploads = it; WebFiles.setAllowsUploads(context, it) }
             }
-            Spacer(Modifier.height(12.dp))
             Text(
                 "Folders can be downloaded as a ZIP. Without uploads, files can only be read. Anyone on the same Wi-Fi who knows the PIN can see the phone's " +
                     "files, so a new PIN is made each time and it stops after 30 minutes without use. The connection isn't " +

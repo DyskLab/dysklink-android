@@ -137,8 +137,8 @@ private fun MoveChooser(peer: Peer, link: PhoneMoreLink) {
                 MediaRange.entries.forEach { option ->
                     val selected = option == range
                     Text(
-                        option.label, color = if (selected) Palette.OnAccent else Palette.TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
-                        modifier = Modifier.clip(RoundedCornerShape(50)).background(if (selected) Palette.Mint else Palette.PanelRaised)
+                        option.label, color = if (selected) Palette.OnFill else Palette.TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
+                        modifier = Modifier.clip(RoundedCornerShape(50)).background(if (selected) Palette.Fill else Palette.PanelRaised)
                             .clickable {
                                 counted = null
                                 range = option

@@ -155,27 +155,22 @@ fun PomodoroScreen(onBack: () -> Unit, openExactAlarms: () -> Unit) {
                 }
             }
 
-            GlassCard {
-                Text("Lengths", color = Palette.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                Spacer(Modifier.height(6.dp))
-                ChoiceStepper("Focus", PomodoroSettings.FOCUS_CHOICES, settings.focusMinutes, { "$it min" }) { set(settings.copy(focusMinutes = it)) }
-                ChoiceStepper("Short break", PomodoroSettings.SHORT_CHOICES, settings.shortBreakMinutes, { "$it min" }) {
-                    set(settings.copy(shortBreakMinutes = it))
+            GroupLabel("Lengths")
+            ListGroup {
+                Column(Modifier.padding(horizontal = 14.dp, vertical = 6.dp)) {
+                    ChoiceStepper("Focus", PomodoroSettings.FOCUS_CHOICES, settings.focusMinutes, { "$it min" }) { set(settings.copy(focusMinutes = it)) }
+                    ChoiceStepper("Short break", PomodoroSettings.SHORT_CHOICES, settings.shortBreakMinutes, { "$it min" }) {
+                        set(settings.copy(shortBreakMinutes = it))
+                    }
+                    ChoiceStepper("Long break", PomodoroSettings.LONG_CHOICES, settings.longBreakMinutes, { "$it min" }) {
+                        set(settings.copy(longBreakMinutes = it))
+                    }
+                    ChoiceStepper("Rounds before long break", PomodoroSettings.SESSION_CHOICES, settings.sessions, { "$it" }) {
+                        set(settings.copy(sessions = it))
+                    }
                 }
-                ChoiceStepper("Long break", PomodoroSettings.LONG_CHOICES, settings.longBreakMinutes, { "$it min" }) {
-                    set(settings.copy(longBreakMinutes = it))
-                }
-                ChoiceStepper("Rounds before long break", PomodoroSettings.SESSION_CHOICES, settings.sessions, { "$it" }) {
-                    set(settings.copy(sessions = it))
-                }
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    "A step that's already running keeps its length; changes apply from the next one.",
-                    color = Palette.TextFaint,
-                    fontSize = 12.sp,
-                    lineHeight = 16.sp,
-                )
             }
+            GroupNote("A step that's already running keeps its length; changes apply from the next one.")
             Text(
                 "Runs on this phone, also with the screen off. Separate from the Pomodoro on your computer.",
                 color = Palette.TextFaint,

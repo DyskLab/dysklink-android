@@ -169,12 +169,16 @@ class ConnectionManager(
     private val phoneData: PhoneData,
     /** How the platform keystore protects the pairing key, such as Android Keystore's KeyProtection. Null keeps it in a file. */
     keyStoreProtection: java.security.KeyStore.ProtectionParameter? = null,
+    /** Where the authenticator keeps its accounts, encrypted. Null leaves the authenticator out. */
+    totpVault: TotpVault? = null,
 ) {
     private val lock = Any()
     private val identity = LocalIdentity.loadOrCreate(directory, keyStoreProtection).also {
         CoreLog.i("PhoneLink", "IDENTITY keystore=${it.isHardwareBacked}")
     }
     private val sslContext = identity.sslContext()
+    /** The authenticator's accounts and sync rules, shared with paired computers that list `totp-sync`. */
+    val totp: TotpBook? = totpVault?.let { TotpBook(identity.deviceId, it) }
 
     private val targets = ConcurrentHashMap<String, Job>()
     private val connections = HashMap<String, PeerConnection>()
@@ -597,6 +601,7 @@ class ConnectionManager(
             locked {
                 if (connections[id] === connection) {
                     connections.remove(id)
+                    totp?.peerGone(id)
                     connectionHosts.remove(id)
                     if (host == PhoneLinkProtocol.USB_HOST) usbPeers.value = usbPeers.value - id
                     _ringingMacs.value = _ringingMacs.value - id
@@ -639,6 +644,14 @@ class ConnectionManager(
             }
             return
         }
+        if (envelope.type == MessageType.TOTP_SYNC) {
+            val book = totp ?: return
+            val sync = envelope.totp ?: return
+            if (synchronized(lock) { records.containsKey(connection.peerId) } && hasTotp(connection)) {
+                sendTotp(book.received(connection.peerId, sync))
+            }
+            return
+        }
         handleControl(connection, envelope)
     }
 
@@ -670,6 +683,7 @@ class ConnectionManager(
                         send(connection, Envelope(MessageType.INFO, info = localInfo()))
                         pendingClipboard?.takeIf { id in it.waiting }?.let { send(connection, it.envelope()) }
                         if (!isPhone(connection)) phone.peerReady(id) else phoneReady(id)
+                        totpReady(connection)
                     } else {
                         removeRecord(id)
                     }
@@ -1372,7 +1386,26 @@ class ConnectionManager(
         clearPairing()
         send(connection, Envelope(MessageType.INFO, info = localInfo()))
         if (!isPhone(connection)) phone.peerReady(id) else phoneReady(id)
+        totpReady(connection)
         publishPeers()
+    }
+
+    private fun hasTotp(connection: PeerConnection): Boolean =
+        !isPhone(connection) && connection.hello?.caps?.contains(PhoneLinkProtocol.CAP_TOTP_SYNC) == true
+
+    /** A paired computer that lists `totp-sync` is ready: the authenticator sends it its records. */
+    private fun Outgoing.totpReady(connection: PeerConnection) {
+        val book = totp ?: return
+        val hello = connection.hello ?: return
+        if (!hasTotp(connection)) return
+        afterwards { sendTotp(book.peerReady(connection.peerId, hello.name, hello.platform)) }
+    }
+
+    private fun sendTotp(out: List<Pair<String, TotpSync>>) = out.forEach { (id, sync) -> postTo(id, Envelope(MessageType.TOTP_SYNC, totp = sync)) }
+
+    /** A change to the authenticator from the app (add, rename, delete, the switch, removing a device), then sent. */
+    fun totpChange(block: (TotpBook) -> List<Pair<String, TotpSync>>) {
+        totp?.let { sendTotp(block(it)) }
     }
 
     private fun dropPake() {
@@ -1648,6 +1681,7 @@ class ConnectionManager(
             _remoteReplies.value = _remoteReplies.value - id
             infos.remove(id)
             _notch.value = _notch.value - id
+            totp?.forget(id)
             saveRecords()
         }
     }

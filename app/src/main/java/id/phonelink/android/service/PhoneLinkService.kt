@@ -129,6 +129,7 @@ class PhoneLinkService : Service() {
                 fileSinks = DownloadSinks(this@PhoneLinkService),
                 phoneData = PhoneDataImpl(this@PhoneLinkService),
                 keyStoreProtection = pairingKeyProtection(),
+                totpVault = KeystoreTotpVault(java.io.File(filesDir, "authenticator.bin")),
             )
             // Wake-on-LAN goes out on Wi-Fi, and a wake signal looks for the Mac again at once.
             connections.wakeRoute = { WifiWake.route(this@PhoneLinkService) }

@@ -22,7 +22,7 @@ class ContrastTest {
         "panel" to light.panel, "panelRaised" to light.panelRaised,
         "background" to light.ink,
         // The Mac and desktop sidebar, for parity.
-        "sidebar" to Color(0xFFE8ECF1),
+        "sidebar" to Color(0xFFE9E9EC),
     )
     private val text = mapOf(
         "textPrimary" to light.textPrimary, "textSecondary" to light.textSecondary, "textFaint" to light.textFaint,
@@ -79,16 +79,16 @@ class ContrastTest {
         assertEquals(light.mintText, light.text(light.mint))
         assertEquals(light.amberText, light.text(light.amber))
         assertEquals(light.textPrimary, light.text(light.textPrimary))
-        // Dark is unchanged: its text accents are the bright ones.
-        assertEquals(DarkColors.mint, DarkColors.text(DarkColors.mint))
+        // Dark: the blue has a lighter text version, the other accents are the bright ones.
+        assertEquals(DarkColors.mintText, DarkColors.text(DarkColors.mint))
         assertEquals(DarkColors.coral, DarkColors.coralText)
     }
 
     @Test
     fun sameValuesAsTheMac() {
-        // The Mac's and the desktop app's light values, so the three apps match.
+        // The Mac app's light values, so the apps match.
         val mac = mapOf(
-            "textSecondary" to 0xFF4F5B6C, "textFaint" to 0xFF5F6A7B, "mintText" to 0xFF057553, "skyText" to 0xFF0B6A99,
+            "textSecondary" to 0xFF5F5F66, "textFaint" to 0xFF65656D, "mintText" to 0xFF0A5FD0, "skyText" to 0xFF0B6A99,
             "violetText" to 0xFF5847D6, "amberText" to 0xFF8A5A00, "coralText" to 0xFFB42333,
         )
         for ((name, hex) in mac) assertEquals(Color(hex), text.getValue(name), name)

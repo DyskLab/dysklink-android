@@ -55,6 +55,8 @@ class PhoneDataImpl(context: Context) : PhoneData {
         PhoneFeature.Control -> DyskAccessibilityService.isRunning
         PhoneFeature.ScreenTime -> PhoneApps.hasUsageAccess(context)
         PhoneFeature.Gallery -> PhotoSync.canRead(context)
+        // Same Android permission as browsing; the separate switch is what allows changes.
+        PhoneFeature.FilesEdit -> isGranted(PhoneFeature.Files)
         else -> hasPermissions(feature)
     }
 
@@ -212,7 +214,7 @@ class PhoneDataImpl(context: Context) : PhoneData {
             PhoneFeature.Sms -> listOf(Manifest.permission.READ_SMS, Manifest.permission.SEND_SMS)
             PhoneFeature.Calls -> listOf(Manifest.permission.READ_PHONE_STATE, Manifest.permission.READ_CALL_LOG)
             PhoneFeature.Contacts -> listOf(Manifest.permission.READ_CONTACTS)
-            PhoneFeature.Files -> listOf(Manifest.permission.READ_EXTERNAL_STORAGE)
+            PhoneFeature.Files, PhoneFeature.FilesEdit -> listOf(Manifest.permission.READ_EXTERNAL_STORAGE)
             PhoneFeature.Screen, PhoneFeature.Control, PhoneFeature.ScreenTime -> emptyList()
             PhoneFeature.Gallery -> if (Build.VERSION.SDK_INT >= 33) {
                 listOf(Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO)

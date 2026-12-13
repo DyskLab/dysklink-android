@@ -22,6 +22,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.material.icons.rounded.Smartphone
+import androidx.compose.material.icons.rounded.Speed
+import androidx.compose.material.icons.rounded.Router
+import androidx.compose.material.icons.Icons
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -54,26 +58,18 @@ fun NetworkHomeCard(onOpen: () -> Unit) {
         }
     }
     val speed by NetworkTools.speed.collectAsStateWithLifecycle()
-    GlassCard(onClick = onOpen) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            FlatIcon(androidx.compose.material.icons.Icons.Rounded.Wifi, Palette.Sky)
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text("Network tools", color = Palette.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                Text(
-                    listOfNotNull(info.wifiName ?: info.transport, info.address).joinToString(" · "),
-                    color = Palette.TextSecondary,
-                    fontSize = 12.sp,
-                )
-            }
-            val down = speed.downMbps
-            Text(
-                if (down != null) "↓ ${NetTools.formatMbps(down)} Mbps" else "Speed test",
-                color = Palette.SkyText,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.SemiBold,
-            )
-        }
+    val down = speed.downMbps
+    ListRow(
+        androidx.compose.material.icons.Icons.Rounded.Wifi, TileColor.Cyan, "Network tools",
+        listOfNotNull(info.wifiName ?: info.transport, info.address).joinToString(" · "),
+        onClick = onOpen,
+    ) {
+        Text(
+            if (down != null) "↓ ${NetTools.formatMbps(down)} Mbps" else "Speed test",
+            color = Palette.SkyText,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold,
+        )
     }
 }
 
@@ -107,28 +103,24 @@ fun NetworkScreen(onBack: () -> Unit) {
 
 @Composable
 private fun CardTitle(text: String) {
-    Text(text, color = Palette.TextFaint, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+    Text(text, color = Palette.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
 }
 
 @Composable
 private fun InfoCard(info: NetworkTools.NetworkInfo) {
-    GlassCard {
-        CardTitle("THIS CONNECTION")
-        Spacer(Modifier.height(4.dp))
-        Text(info.wifiName ?: info.transport, color = Palette.TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.height(8.dp))
-        InfoRow("Type", info.transport + if (info.isMetered) " (metered)" else "")
-        info.address?.let { InfoRow("Phone address", it) }
-        info.gateway?.let { InfoRow("Router", it) }
-        info.linkMbps?.let { InfoRow("Wi-Fi link", "$it Mbps") }
+    GroupLabel(info.wifiName ?: "This connection")
+    ListGroup {
+        InfoRow(Icons.Rounded.Wifi, TileColor.Cyan, "Type", info.transport + if (info.isMetered) " (metered)" else "")
+        info.address?.let { InfoRow(Icons.Rounded.Smartphone, TileColor.Gray, "Phone address", it) }
+        info.gateway?.let { InfoRow(Icons.Rounded.Router, TileColor.Orange, "Router", it) }
+        info.linkMbps?.let { InfoRow(Icons.Rounded.Speed, TileColor.Green, "Wi-Fi link", "$it Mbps") }
     }
 }
 
 @Composable
-private fun InfoRow(label: String, value: String) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
-        Text(label, color = Palette.TextSecondary, fontSize = 13.sp, modifier = Modifier.weight(1f))
-        Text(value, color = Palette.TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+private fun InfoRow(icon: androidx.compose.ui.graphics.vector.ImageVector, tile: androidx.compose.ui.graphics.Color, label: String, value: String) {
+    ListRow(icon, tile, label) {
+        Text(value, color = Palette.TextSecondary, fontSize = 14.sp)
     }
 }
 
@@ -137,7 +129,7 @@ private fun SpeedCard(info: NetworkTools.NetworkInfo) {
     val speed by NetworkTools.speed.collectAsStateWithLifecycle()
     val running = speed.phase in setOf(SpeedPhase.Latency, SpeedPhase.Download, SpeedPhase.Upload)
     GlassCard {
-        CardTitle("SPEED TEST")
+        CardTitle("Speed test")
         Spacer(Modifier.height(10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             SpeedTile("Download", speed.downMbps, speed.phase == SpeedPhase.Download, speed.liveMbps, Palette.Mint, Modifier.weight(1f))
@@ -198,7 +190,7 @@ private fun DevicesCard() {
     GlassCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                CardTitle("DEVICES ON THIS WI-FI")
+                CardTitle("Devices on this Wi-Fi")
                 if (scan.devices.isNotEmpty() || scan.running) {
                     Text("${scan.devices.size} found", color = Palette.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                 }
@@ -265,7 +257,7 @@ private fun PingCard(info: NetworkTools.NetworkInfo) {
     val ping by NetworkTools.ping.collectAsStateWithLifecycle()
     var host by remember { mutableStateOf("") }
     GlassCard {
-        CardTitle("PING")
+        CardTitle("Ping")
         Spacer(Modifier.height(8.dp))
         OutlinedTextField(
             value = host,

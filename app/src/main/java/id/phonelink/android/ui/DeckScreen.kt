@@ -175,12 +175,12 @@ fun DeckScreen(
                 )
                 Text(
                     if (editing) "Done" else "Edit",
-                    color = Palette.OnAccent,
+                    color = Color.White,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier
                         .clip(CircleShape)
-                        .background(if (editing) Palette.Mint else Palette.TextSecondary)
+                        .background(if (editing) TileColor.BlueDeep else Color(0xFF65656D))
                         .clickable { editing = !editing }
                         .padding(horizontal = 16.dp, vertical = 7.dp),
                 )
@@ -215,7 +215,7 @@ fun DeckScreen(
 
             if (editing) {
                 GlassCard {
-                    Text("BUTTONS PER ROW", color = Palette.TextFaint, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+                    Text("Buttons per row", color = Palette.TextSecondary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                     Spacer(Modifier.height(8.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         (2..4).forEach { count ->
@@ -399,10 +399,10 @@ private fun AddTile(onClick: () -> Unit) {
 }
 
 @Composable
-private fun Chip(text: String, on: Boolean, color: Color = Palette.Mint, onClick: () -> Unit) {
+private fun Chip(text: String, on: Boolean, color: Color = Palette.Fill, onClick: () -> Unit) {
     Text(
         text,
-        color = if (on) Palette.OnAccent else Palette.TextSecondary,
+        color = if (on) Palette.OnFill else Palette.TextSecondary,
         fontSize = 13.sp,
         fontWeight = FontWeight.SemiBold,
         maxLines = 1,
@@ -656,7 +656,7 @@ private fun ObsCard(obs: ObsState, prefs: android.content.SharedPreferences, cli
     GlassCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("OBS", color = Palette.TextFaint, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+                Text("OBS", color = Palette.TextSecondary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                 Text(
                     when (obs.status) {
                         ObsState.Status.Off -> "Not connected"

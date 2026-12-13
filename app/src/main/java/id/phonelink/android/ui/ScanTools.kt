@@ -66,7 +66,7 @@ internal fun scanTargets(peers: List<Peer>, preselected: String?): List<Peer> =
 @Composable
 internal fun ScanTargetPicker(title: String, targets: List<Peer>, selected: String?, onSelect: (String?) -> Unit) {
     if (targets.isEmpty()) return
-    Text(title, color = Palette.TextFaint, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+    Text(title, color = Palette.TextSecondary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
     androidx.compose.foundation.layout.Spacer(Modifier.padding(top = 8.dp))
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         ScanChip("This phone only", selected == null) { onSelect(null) }
@@ -80,14 +80,14 @@ internal fun ScanTargetPicker(title: String, targets: List<Peer>, selected: Stri
 internal fun ScanChip(text: String, on: Boolean, onClick: () -> Unit) {
     Text(
         text,
-        color = if (on) Palette.OnAccent else Palette.TextSecondary,
+        color = if (on) Palette.OnFill else Palette.TextSecondary,
         fontSize = 13.sp,
         fontWeight = FontWeight.SemiBold,
         maxLines = 1,
         modifier = Modifier
             .clip(CircleShape)
-            .background(if (on) Palette.Mint else Palette.PanelRaised)
-            .border(1.dp, if (on) Palette.Mint else Palette.Stroke, CircleShape)
+            .background(if (on) Palette.Fill else Palette.PanelRaised)
+            .border(1.dp, if (on) Palette.Fill else Palette.Stroke, CircleShape)
             .clickable(onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 8.dp),
     )
@@ -145,27 +145,18 @@ internal fun startSafely(context: Context, intent: Intent, missing: String = "No
 }
 
 @Composable
-private fun ScanToolCard(icon: androidx.compose.ui.graphics.vector.ImageVector, tint: Color, title: String, text: String, onOpen: () -> Unit) {
-    GlassCard(onClick = onOpen) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            FlatIcon(icon, tint)
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text(title, color = Palette.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                Text(text, color = Palette.TextSecondary, fontSize = 12.sp, lineHeight = 17.sp)
-            }
-        }
-    }
+internal fun ScanToolCard(icon: androidx.compose.ui.graphics.vector.ImageVector, tint: Color, title: String, text: String, onOpen: () -> Unit) {
+    ListRow(icon, tileFor(tint), title, text, onClick = onOpen)
 }
 
 @Composable
 fun BarcodeHomeCard(onOpen: () -> Unit) = ScanToolCard(
     Icons.Rounded.QrCodeScanner, Palette.Mint, "Scan barcodes",
-    "QR codes and barcodes: open links, join Wi-Fi, add contacts. Kept in a history on this phone.", onOpen,
+    "Open links, join Wi-Fi, add contacts", onOpen,
 )
 
 @Composable
 fun DocScanHomeCard(onOpen: () -> Unit) = ScanToolCard(
     Icons.Rounded.DocumentScanner, Palette.Amber, "Scan document",
-    "Paper to PDF with cropping and filters. Save, share, or send it to a computer or phone.", onOpen,
+    "Paper to PDF, with cropping and filters", onOpen,
 )

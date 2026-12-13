@@ -31,6 +31,7 @@ private val PhoneFeature.title: String
         PhoneFeature.Control -> "Control from computer"
         PhoneFeature.ScreenTime -> "Screen time"
         PhoneFeature.Gallery -> "Gallery"
+        PhoneFeature.FilesEdit -> "Change files"
     }
 
 private val PhoneFeature.description: String
@@ -41,13 +42,16 @@ private val PhoneFeature.description: String
         PhoneFeature.Sms -> "The computer can read the last 300 SMS and send SMS from this phone's number. Your carrier's SMS charges apply."
         PhoneFeature.Calls -> "The computer is told about incoming, answered, and missed calls, with their numbers."
         PhoneFeature.Contacts -> "The computer can read contact names and numbers. It keeps them in memory only, unless you export them."
-        PhoneFeature.Files -> "The computer can browse and download files in the phone's internal storage. It can't change or delete files."
+        PhoneFeature.Files -> "The computer can browse and download files in the phone's internal storage. It can't change or delete files unless you also turn on Change files."
         PhoneFeature.Screen ->
             "The computer may request the phone screen. You still have to approve the Android dialog every time, and you can stop from the notification."
         PhoneFeature.Control ->
             "The computer can tap, swipe, and type on the phone. It doesn't work while the phone is locked and never types into password fields. Needs Accessibility permission."
         PhoneFeature.ScreenTime ->
             "The computer shows how long you used the phone today and which apps you used most, with their names and icons. Needs Usage access."
+        PhoneFeature.FilesEdit ->
+            "The computer can rename files and delete files or empty folders in the phone's internal storage. " +
+                "Deleting can't be undone: the Mac asks you to confirm each one. Needs the Files switch too."
         PhoneFeature.Gallery ->
             "The computer can browse your photos and videos, newest first, and open or save them. Photos are only copied when you open or save one."
     }

@@ -24,6 +24,11 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
+import androidx.compose.material.icons.rounded.WbSunny
+import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material.icons.Icons
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
@@ -67,49 +72,17 @@ fun PrayerHomeCard(onOpen: () -> Unit) {
     }
     val saved = state.saved
     val upcoming = state.schedule?.upcoming(Instant.ofEpochMilli(now))
-    GlassCard(onClick = onOpen) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            // Same leading icon as the other tools in this tab.
-            FlatIcon(androidx.compose.material.icons.Icons.Rounded.Mosque, Palette.Mint)
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                if (saved.location == null && saved.place == null) {
-                    Text("Prayer times & weather", color = Palette.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                    Text(
-                        "Choose a city to see today's times, get a reminder, and add a widget.",
-                        color = Palette.TextSecondary,
-                        fontSize = 12.sp,
-                        lineHeight = 17.sp,
-                    )
-                } else {
-                    Text(
-                        upcoming?.let { "${it.prayer.label} ${it.time.format(clockFormat)}" } ?: "Prayer times",
-                        color = Palette.TextPrimary,
-                        fontSize = 17.sp,
-                        fontWeight = FontWeight.Bold,
-                    )
-                    Text(
-                        listOfNotNull(
-                            upcoming?.let { "in " + PrayerWeatherApi.countdown(now, it.time.toInstant().toEpochMilli()) },
-                            saved.location?.label,
-                        ).joinToString(" · ").ifEmpty { "Choose a city for prayer times" },
-                        color = Palette.TextSecondary,
-                        fontSize = 12.sp,
-                    )
-                }
-            }
-            saved.report?.let { report ->
-                androidx.compose.material3.Icon(FlatIcons.weather(report.code, report.isDay), contentDescription = null, tint = Palette.Amber, modifier = Modifier.padding(end = 8.dp).size(26.dp))
-                Column(horizontalAlignment = Alignment.End) {
-                    Text(
-                        "${report.temperature.toInt()}°",
-                        color = Palette.TextPrimary,
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.Bold,
-                    )
-                    Text(PrayerWeatherApi.describe(report.code), color = Palette.TextFaint, fontSize = 11.sp)
-                }
-            }
+    val title = if (saved.location == null && saved.place == null) "Prayer times & weather"
+    else upcoming?.let { "${it.prayer.label} ${it.time.format(clockFormat)}" } ?: "Prayer times"
+    val line = if (saved.location == null && saved.place == null) "Choose a city for today's times"
+    else listOfNotNull(
+        upcoming?.let { "in " + PrayerWeatherApi.countdown(now, it.time.toInstant().toEpochMilli()) },
+        saved.location?.label,
+    ).joinToString(" · ").ifEmpty { "Choose a city for prayer times" }
+    ListRow(androidx.compose.material.icons.Icons.Rounded.Mosque, TileColor.Green, title, line, onClick = onOpen) {
+        saved.report?.let { report ->
+            androidx.compose.material3.Icon(FlatIcons.weather(report.code, report.isDay), contentDescription = null, tint = Palette.Amber, modifier = Modifier.padding(end = 6.dp).size(22.dp))
+            Text("${report.temperature.toInt()}°", color = Palette.TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold)
         }
     }
 }
@@ -137,21 +110,76 @@ fun PrayerScreen(onBack: () -> Unit, openExactAlarms: () -> Unit) {
 
     FeatureScaffold("Prayer times & weather", onBack) {
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            // Prayer times
-            GlassCard {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text("PRAYER TIMES", color = Palette.TextFaint, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
-                        Text(saved.location?.label ?: "No city yet", color = Palette.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            // The next prayer, big, with today's five times under it.
+            if (!choosingCity && upcoming != null && today != null) {
+                GlassCard {
+                    Text(upcoming.prayer.label, color = Palette.MintText, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                    Row(verticalAlignment = Alignment.Bottom) {
+                        Text(upcoming.time.format(clockFormat), color = Palette.TextPrimary, fontSize = 44.sp, fontWeight = FontWeight.Bold)
+                        Text(
+                            "  in " + PrayerWeatherApi.countdown(now, upcoming.time.toInstant().toEpochMilli()),
+                            color = Palette.TextSecondary,
+                            fontSize = 14.sp,
+                            modifier = Modifier.padding(bottom = 9.dp),
+                        )
                     }
-                    SmallLink(if (saved.location == null) "Choose city" else "Change") {
+                    Spacer(Modifier.height(12.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        today.forEach { time ->
+                            val next = time.prayer == upcoming.prayer && time.time == upcoming.time
+                            val past = time.time.toInstant().toEpochMilli() <= now
+                            Column(
+                                Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(if (next) TileColor.BlueDeep else Palette.PanelRaised)
+                                    .padding(vertical = 9.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                            ) {
+                                Text(
+                                    time.prayer.label,
+                                    color = if (next) Color.White else if (past) Palette.TextFaint else Palette.TextSecondary,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                )
+                                Text(
+                                    time.time.format(clockFormat),
+                                    color = if (next) Color.White else if (past) Palette.TextFaint else Palette.TextPrimary,
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.Bold,
+                                )
+                            }
+                        }
+                    }
+                }
+            } else if (!choosingCity && saved.location != null) {
+                GroupNote(if (state.loading) "Loading this month's times…" else state.problem ?: "Times aren't loaded yet.")
+            }
+
+            // Prayer times: the city and the reminders.
+            GroupLabel("Prayer times")
+            ListGroup {
+                ListRow(
+                    Icons.Rounded.Mosque, TileColor.Green, "City", saved.location?.label ?: "No city yet",
+                    onClick = {
                         choosingCity = !choosingCity
                         province = null
                         if (choosingCity) PrayerWeatherStore.loadProvinces()
+                    },
+                ) { Text(if (saved.location == null) "Choose" else "Change", color = Palette.MintText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
+                if (saved.location != null && !choosingCity) {
+                    ToggleRow(Icons.Rounded.Notifications, TileColor.Red, "Notify at prayer times", null, saved.notifies) {
+                        PrayerWeatherStore.setNotifies(context, it, saved.early)
+                    }
+                    if (saved.notifies) {
+                        ToggleRow(Icons.Rounded.Schedule, TileColor.Orange, "10 minutes before instead", null, saved.early) {
+                            PrayerWeatherStore.setNotifies(context, true, it)
+                        }
                     }
                 }
-                if (choosingCity) {
-                    Spacer(Modifier.height(12.dp))
+            }
+            if (choosingCity) {
+                GlassCard {
                     CityPicker(
                         provinces = state.provinces,
                         cities = state.cities,
@@ -165,89 +193,26 @@ fun PrayerScreen(onBack: () -> Unit, openExactAlarms: () -> Unit) {
                             choosingCity = false
                         },
                     )
-                } else if (upcoming != null && today != null) {
-                    Spacer(Modifier.height(14.dp))
-                    Text(upcoming.prayer.label, color = Palette.MintText, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                    Row(verticalAlignment = Alignment.Bottom) {
-                        Text(upcoming.time.format(clockFormat), color = Palette.TextPrimary, fontSize = 40.sp, fontWeight = FontWeight.Bold)
-                        Text(
-                            "  in " + PrayerWeatherApi.countdown(now, upcoming.time.toInstant().toEpochMilli()),
-                            color = Palette.TextSecondary,
-                            fontSize = 14.sp,
-                            modifier = Modifier.padding(bottom = 8.dp),
-                        )
-                    }
-                    Spacer(Modifier.height(10.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        today.forEach { time ->
-                            val next = time.prayer == upcoming.prayer && time.time == upcoming.time
-                            val past = time.time.toInstant().toEpochMilli() <= now
-                            Column(
-                                Modifier
-                                    .weight(1f)
-                                    .clip(RoundedCornerShape(14.dp))
-                                    .background(if (next) Palette.Mint.copy(alpha = 0.16f) else Palette.PanelRaised)
-                                    .border(1.dp, if (next) Palette.Mint.copy(alpha = 0.5f) else Palette.Stroke, RoundedCornerShape(14.dp))
-                                    .padding(vertical = 10.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                            ) {
-                                Text(
-                                    time.prayer.label,
-                                    color = if (next) Palette.MintText else if (past) Palette.TextFaint else Palette.TextSecondary,
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                )
-                                Text(
-                                    time.time.format(clockFormat),
-                                    color = if (past && !next) Palette.TextFaint else Palette.TextPrimary,
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.Bold,
-                                )
-                            }
-                        }
-                    }
-                } else if (saved.location != null) {
-                    Spacer(Modifier.height(10.dp))
-                    Text(
-                        if (state.loading) "Loading this month's times…" else state.problem ?: "Times aren't loaded yet.",
-                        color = Palette.TextSecondary,
-                        fontSize = 13.sp,
-                    )
-                }
-                if (saved.location != null && !choosingCity) {
-                    Spacer(Modifier.height(14.dp))
-                    SwitchRow("Notify at prayer times", saved.notifies) {
-                        PrayerWeatherStore.setNotifies(context, it, saved.early)
-                    }
-                    if (saved.notifies) {
-                        SwitchRow("10 minutes before instead", saved.early) {
-                            PrayerWeatherStore.setNotifies(context, true, it)
-                        }
-                        if (!PrayerWeatherStore.canAlarmExactly(context)) {
-                            Spacer(Modifier.height(6.dp))
-                            Text(
-                                "Android may send these a few minutes late. Allow alarms and reminders to get them on time.",
-                                color = Palette.AmberText,
-                                fontSize = 12.sp,
-                                lineHeight = 17.sp,
-                            )
-                            SmallLink("Allow alarms and reminders", onClick = openExactAlarms)
-                        }
-                    }
                 }
             }
+            if (saved.location != null && !choosingCity && saved.notifies && !PrayerWeatherStore.canAlarmExactly(context)) {
+                GroupNote(
+                    "Android may send these a few minutes late. Allow alarms and reminders to get them on time.",
+                    Palette.AmberText,
+                )
+                SmallLink("Allow alarms and reminders", onClick = openExactAlarms)
+            }
 
-            // Weather
-            GlassCard {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text("WEATHER", color = Palette.TextFaint, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
-                        Text(saved.place?.label ?: "No city yet", color = Palette.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                    }
-                    SmallLink(if (saved.place == null) "Choose city" else "Change") { choosingPlace = !choosingPlace }
-                }
-                if (choosingPlace) {
-                    Spacer(Modifier.height(10.dp))
+            // Weather: the city, then the forecast.
+            GroupLabel("Weather")
+            ListGroup {
+                ListRow(
+                    Icons.Rounded.WbSunny, TileColor.Cyan, "City", saved.place?.label ?: "No city yet",
+                    onClick = { choosingPlace = !choosingPlace },
+                ) { Text(if (saved.place == null) "Choose" else "Change", color = Palette.MintText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
+            }
+            if (choosingPlace) {
+                GlassCard {
                     OutlinedTextField(
                         value = query,
                         onValueChange = { query = it.take(60) },
@@ -278,16 +243,15 @@ fun PrayerScreen(onBack: () -> Unit, openExactAlarms: () -> Unit) {
                                 .padding(vertical = 10.dp, horizontal = 4.dp),
                         )
                     }
-                } else {
+                }
+            } else if (saved.report != null || saved.place != null) {
+                GlassCard {
                     saved.report?.let { WeatherBody(it) }
-                        ?: saved.place?.let {
-                            Text(
-                                if (state.loading) "Loading…" else state.problem ?: "Not loaded yet.",
-                                color = Palette.TextSecondary,
-                                fontSize = 13.sp,
-                                modifier = Modifier.padding(top = 10.dp),
-                            )
-                        }
+                        ?: Text(
+                            if (state.loading) "Loading…" else state.problem ?: "Not loaded yet.",
+                            color = Palette.TextSecondary,
+                            fontSize = 13.sp,
+                        )
                 }
             }
 
@@ -306,7 +270,6 @@ fun PrayerScreen(onBack: () -> Unit, openExactAlarms: () -> Unit) {
 
 @Composable
 private fun WeatherBody(report: WeatherReport) {
-    Spacer(Modifier.height(12.dp))
     Row(verticalAlignment = Alignment.CenterVertically) {
         FlatIcon(FlatIcons.weather(report.code, report.isDay), Palette.Amber, size = 56.dp)
         Spacer(Modifier.width(14.dp))

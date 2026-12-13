@@ -647,12 +647,12 @@ private fun StoppedNote(message: String, action: String?, onAction: () -> Unit) 
 private fun ShareChip(label: String, active: Boolean = false, onClick: () -> Unit) {
     Text(
         label,
-        color = if (active) Palette.OnAccent else Color.White,
+        color = if (active) Palette.OnFill else Color.White,
         fontSize = 13.sp,
         fontWeight = FontWeight.SemiBold,
         modifier = Modifier
             .clip(RoundedCornerShape(10.dp))
-            .background(if (active) Palette.Mint else Color.White.copy(alpha = 0.12f))
+            .background(if (active) Palette.Fill else Color.White.copy(alpha = 0.12f))
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 9.dp),
     )

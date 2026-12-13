@@ -214,6 +214,64 @@ class PhoneBridgeTest {
     }
 
     @Test
+    fun browserRenamesAndDeletesOnlyWhatIsSafe() {
+        File(folder, "luar.txt").writeText("rahasia")
+        File(storage, "Dalam").mkdirs()
+        File(storage, "Dalam/a.txt").writeText("a")
+        File(storage, "Dalam/b.txt").writeText("b")
+        File(storage, "kosong").mkdirs()
+        Files.createSymbolicLink(File(storage, "tautan.txt").toPath(), File(folder, "luar.txt").toPath())
+        val browser = FsBrowser(storage)
+
+        assertEquals("c.txt", browser.rename("Dalam/a.txt", " c.txt "))
+        assertEquals("a", File(storage, "Dalam/c.txt").readText())
+        for (name in listOf("", "..", ".", "x/y", "x\\y", "b.txt")) {
+            assertFailsWith<java.io.IOException>("name '$name'") { browser.rename("Dalam/c.txt", name) }
+        }
+        assertFailsWith<java.io.IOException> { browser.rename("", "root") }
+        assertFailsWith<java.io.IOException> { browser.rename("../luar.txt", "baru.txt") }
+        assertFailsWith<java.io.IOException> { browser.rename("tautan.txt", "baru.txt") }
+        assertEquals("rahasia", File(folder, "luar.txt").readText())
+
+        browser.delete("Dalam/b.txt")
+        assertEquals(false, File(storage, "Dalam/b.txt").exists())
+        // A folder with something in it is never deleted, and an empty one is.
+        assertFailsWith<java.io.IOException> { browser.delete("Dalam") }
+        assertEquals(true, File(storage, "Dalam/c.txt").exists())
+        browser.delete("kosong")
+        assertEquals(false, File(storage, "kosong").exists())
+        assertFailsWith<java.io.IOException> { browser.delete("") }
+        assertFailsWith<java.io.IOException> { browser.delete("../luar.txt") }
+        assertFailsWith<java.io.IOException> { browser.delete("tautan.txt") }
+        assertEquals("rahasia", File(folder, "luar.txt").readText())
+        assertFailsWith<java.io.IOException> { browser.delete("Dalam/hilang.txt") }
+    }
+
+    @Test
+    fun changingFilesNeedsItsOwnSwitch() {
+        File(storage, "a.txt").writeText("a")
+        val bridge = bridge()
+        bridge.setEnabled(PhoneFeature.Files, true)
+        bridge.handle("mac", Envelope(MessageType.FS_DELETE, path = "a.txt"))
+        val refused = waitFor(MessageType.FS_RESULT)
+        assertEquals(false, refused?.ok)
+        assertEquals(true, File(storage, "a.txt").exists())
+
+        sent.clear()
+        bridge.setEnabled(PhoneFeature.FilesEdit, true)
+        bridge.handle("mac", Envelope(MessageType.FS_RENAME, path = "a.txt", newName = "b.txt"))
+        val renamed = waitFor(MessageType.FS_RESULT)
+        assertEquals(true, renamed?.ok)
+        assertEquals("b.txt", renamed?.newName)
+        assertEquals(true, File(storage, "b.txt").exists())
+
+        sent.clear()
+        bridge.handle("mac", Envelope(MessageType.FS_DELETE, path = "b.txt"))
+        assertEquals(true, waitFor(MessageType.FS_RESULT)?.ok)
+        assertEquals(false, File(storage, "b.txt").exists())
+    }
+
+    @Test
     fun callTrackerReportsEachCallKind() {
         fun run(vararg steps: Pair<String, String?>): List<CallEvent> {
             val tracker = CallTracker()

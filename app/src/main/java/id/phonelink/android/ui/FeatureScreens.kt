@@ -92,18 +92,17 @@ internal fun FeatureScaffold(title: String, onBack: () -> Unit, content: @Compos
             .imePadding()
             .padding(horizontal = 20.dp, vertical = 16.dp),
     ) {
-        Text(
-            "‹ Back",
-            color = Palette.TextSecondary,
-            fontSize = 15.sp,
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier
+        // A round back button, then the page title, as in the lists.
+        Box(
+            Modifier
+                .size(38.dp)
                 .clip(CircleShape)
-                .clickable(onClick = onBack)
-                .padding(vertical = 8.dp, horizontal = 4.dp),
-        )
-        Spacer(Modifier.height(6.dp))
-        Text(title, color = Palette.TextPrimary, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+                .background(Palette.PanelRaised)
+                .clickable(onClick = onBack),
+            contentAlignment = Alignment.Center,
+        ) { Text("‹", color = Palette.TextPrimary, fontSize = 24.sp, fontWeight = FontWeight.SemiBold) }
+        Spacer(Modifier.height(10.dp))
+        Text(title, color = Palette.TextPrimary, fontSize = 30.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(16.dp))
         content()
     }
@@ -253,7 +252,7 @@ private fun RoundMediaButton(glyph: MediaGlyph, size: Int, primary: Boolean = fa
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        val tint = if (primary) Palette.OnAccent else Palette.TextPrimary
+        val tint = if (primary) Palette.OnFill else Palette.TextPrimary
         Canvas(Modifier.size((size * 0.42f).dp)) {
             val w = this.size.width
             val h = this.size.height
@@ -334,7 +333,7 @@ fun PresentationScreen(onBack: () -> Unit, send: (InputEvent) -> Unit) {
                 .clickable { key("right") },
             contentAlignment = Alignment.Center,
         ) {
-            Text("Next slide", color = Palette.OnAccent, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+            Text("Next slide", color = Palette.OnFill, fontSize = 26.sp, fontWeight = FontWeight.Bold)
         }
         Spacer(Modifier.height(12.dp))
         if (sensors != null && gyroscope != null) {
@@ -349,12 +348,12 @@ fun PresentationScreen(onBack: () -> Unit, send: (InputEvent) -> Unit) {
                     val chosen = speed == value
                     Text(
                         label,
-                        color = if (chosen) Palette.OnAccent else Palette.TextPrimary,
+                        color = if (chosen) Palette.OnFill else Palette.TextPrimary,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
                         modifier = Modifier
                             .clip(RoundedCornerShape(50))
-                            .background(if (chosen) Palette.Mint else Palette.Contrast.copy(alpha = 0.08f))
+                            .background(if (chosen) Palette.Fill else Palette.Contrast.copy(alpha = 0.08f))
                             .clickable {
                                 speed = value
                                 prefs.edit().putFloat("speed", value).apply()
@@ -435,13 +434,13 @@ private fun AirPointerPad(sensors: SensorManager, gyroscope: Sensor, speed: Floa
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
                 if (holding) "Pointing" else "Hold to point",
-                color = if (holding) Palette.OnAccent else Palette.TextPrimary,
+                color = if (holding) Palette.OnFill else Palette.TextPrimary,
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Bold,
             )
             Text(
                 if (holding) "Turn the phone to move the pointer" else "Tap to click",
-                color = if (holding) Palette.OnAccent.copy(alpha = 0.7f) else Palette.TextSecondary,
+                color = if (holding) Palette.OnFill.copy(alpha = 0.7f) else Palette.TextSecondary,
                 fontSize = 13.sp,
             )
         }

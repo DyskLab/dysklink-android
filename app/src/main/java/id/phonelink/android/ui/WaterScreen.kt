@@ -25,6 +25,8 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
@@ -131,31 +133,33 @@ fun WaterScreen(onBack: () -> Unit) {
                 WeekChart(log.week(now, zone), settings.goalMl, LocalDate.now(zone))
             }
 
-            GlassCard {
-                Text("Settings", color = Palette.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                Spacer(Modifier.height(6.dp))
-                ChoiceStepper("Daily goal", WaterSettings.GOAL_CHOICES, settings.goalMl, WaterLog::amount) { set(settings.copy(goalMl = it)) }
-                ChoiceStepper("Glass size", WaterSettings.GLASS_CHOICES, settings.glassMl, { "$it ml" }) { set(settings.copy(glassMl = it)) }
-                Spacer(Modifier.height(6.dp))
-                ToolSwitchRow("Reminders", settings.reminds) { on ->
+            GroupLabel("Settings")
+            ListGroup {
+                Column(Modifier.padding(horizontal = 14.dp, vertical = 6.dp)) {
+                    ChoiceStepper("Daily goal", WaterSettings.GOAL_CHOICES, settings.goalMl, WaterLog::amount) { set(settings.copy(goalMl = it)) }
+                    ChoiceStepper("Glass size", WaterSettings.GLASS_CHOICES, settings.glassMl, { "$it ml" }) { set(settings.copy(glassMl = it)) }
+                }
+                ToggleRow(Icons.Rounded.NotificationsActive, TileColor.Orange, "Reminders", null, settings.reminds) { on ->
                     set(settings.copy(reminds = on))
                     if (on && !notifications.allowed) notifications.ask()
                 }
                 if (settings.reminds) {
-                    ChoiceStepper("Every", WaterSettings.INTERVAL_CHOICES, settings.remindEveryMinutes, { "$it min" }) {
-                        set(settings.copy(remindEveryMinutes = it))
+                    Column(Modifier.padding(horizontal = 14.dp, vertical = 6.dp)) {
+                        ChoiceStepper("Every", WaterSettings.INTERVAL_CHOICES, settings.remindEveryMinutes, { "$it min" }) {
+                            set(settings.copy(remindEveryMinutes = it))
+                        }
+                        ChoiceStepper("From", (0..23).filter { it < settings.toHour }, settings.fromHour, ::hourText) {
+                            set(settings.copy(fromHour = it))
+                        }
+                        ChoiceStepper("Until", (1..24).filter { it > settings.fromHour }, settings.toHour, ::hourText) {
+                            set(settings.copy(toHour = it))
+                        }
                     }
-                    ChoiceStepper("From", (0..23).filter { it < settings.toHour }, settings.fromHour, ::hourText) {
-                        set(settings.copy(fromHour = it))
-                    }
-                    ChoiceStepper("Until", (1..24).filter { it > settings.fromHour }, settings.toHour, ::hourText) {
-                        set(settings.copy(toHour = it))
-                    }
-                    Spacer(Modifier.height(4.dp))
-                    Text(nextReminderText(log, now, zone), color = Palette.TextSecondary, fontSize = 12.sp, lineHeight = 17.sp)
-                    Spacer(Modifier.height(8.dp))
-                    NotificationHint(notifications, "Notifications are off for DyskLink, so reminders can't show.")
                 }
+            }
+            if (settings.reminds) {
+                GroupNote(nextReminderText(log, now, zone))
+                NotificationHint(notifications, "Notifications are off for DyskLink, so reminders can't show.")
             }
             Text(
                 "Kept on this phone only, for 7 days. Separate from the water page on your computer.",
@@ -197,7 +201,7 @@ private fun WaterRing(fraction: Float, modifier: Modifier) {
         drawArc(track, 0f, 360f, false, Offset(inset, inset), arcSize, style = Stroke(stroke))
         if (fraction > 0f) {
             drawArc(
-                Brush.sweepGradient(listOf(light, sky, Color(0xFF4A63F5), light)),
+                SolidColor(sky),
                 -90f,
                 360f * fraction,
                 false,

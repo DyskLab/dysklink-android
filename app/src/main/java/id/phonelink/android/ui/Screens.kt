@@ -8,6 +8,17 @@ import androidx.compose.material3.Icon
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.rounded.Smartphone
+import androidx.compose.material.icons.rounded.ContentPaste
+import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.Link
+import androidx.compose.material.icons.rounded.Laptop
+import androidx.compose.material.icons.rounded.DesktopWindows
+import androidx.compose.material.icons.rounded.BatteryChargingFull
+import androidx.compose.material.icons.rounded.DarkMode
+import androidx.compose.material.icons.rounded.SystemUpdate
+import androidx.compose.material.icons.rounded.Coffee
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -39,6 +50,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -60,6 +72,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -118,6 +131,10 @@ data class UiState(
     val phoneAccess: Map<String, id.phonelink.android.core.PeerAccess> = emptyMap(),
     /** Other phones' notifications and calls, while they're connected. */
     val mirror: Map<String, id.phonelink.android.core.MirrorFeed> = emptyMap(),
+    /** The authenticator's accounts and sync rules. */
+    val totp: id.phonelink.android.core.TotpBook? = null,
+    /** Runs a change to the authenticator and sends what it decided to. */
+    val totpChange: ((id.phonelink.android.core.TotpBook) -> List<Pair<String, id.phonelink.android.core.TotpSync>>) -> Unit = {},
 )
 
 data class UiActions(
@@ -202,6 +219,7 @@ fun PhoneLinkApp(state: UiState, actions: UiActions) {
     var showPhoneTools by remember { mutableStateOf(false) }
     var showBarcodes by remember { mutableStateOf(false) }
     var showDocScan by remember { mutableStateOf(false) }
+    var showAuthenticator by remember { mutableStateOf(false) }
     var showTodo by remember { mutableStateOf(false) }
     var showWater by remember { mutableStateOf(false) }
     var showPomodoro by remember { mutableStateOf(false) }
@@ -228,7 +246,7 @@ fun PhoneLinkApp(state: UiState, actions: UiActions) {
             ?: return@LaunchedEffect
         Feature.entries.firstOrNull { it.name == name }?.let {
             showPrayer = false; showNetwork = false; showHistory = false; showPhoneTools = false; showWebFiles = false
-            showBarcodes = false; showDocScan = false; showTodo = false; showWater = false; showPomodoro = false
+            showBarcodes = false; showDocScan = false; showAuthenticator = false; showTodo = false; showWater = false; showPomodoro = false
             selectedId = mac.id
             feature = it
         }
@@ -253,6 +271,9 @@ fun PhoneLinkApp(state: UiState, actions: UiActions) {
         } else if (showBarcodes) {
             BackHandler { showBarcodes = false }
             ScanScreen(state.peers, null, onBack = { showBarcodes = false }, send = actions.sendInput)
+        } else if (showAuthenticator) {
+            BackHandler { showAuthenticator = false }
+            AuthenticatorScreen(state.totp, state.totpChange, onBack = { showAuthenticator = false })
         } else if (showDocScan) {
             BackHandler { showDocScan = false }
             DocScanScreen(
@@ -465,6 +486,7 @@ fun PhoneLinkApp(state: UiState, actions: UiActions) {
                 onOpenPhoneTools = { showPhoneTools = true },
                 onOpenBarcodes = { showBarcodes = true },
                 onOpenDocScan = { showDocScan = true },
+                onOpenAuthenticator = { showAuthenticator = true },
                 onOpenTodo = { showTodo = true },
                 onOpenWater = { showWater = true },
                 onOpenPomodoro = { showPomodoro = true },
@@ -505,6 +527,7 @@ private fun HomeScreen(
     onOpenPhoneTools: () -> Unit,
     onOpenBarcodes: () -> Unit,
     onOpenDocScan: () -> Unit,
+    onOpenAuthenticator: () -> Unit,
     onOpenTodo: () -> Unit,
     onOpenWater: () -> Unit,
     onOpenPomodoro: () -> Unit,
@@ -513,242 +536,222 @@ private fun HomeScreen(
     actions: UiActions,
 ) {
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
-    // Each tab keeps its own scroll position.
-    val scroll = if (tab == HomeTab.Devices) rememberScrollState() else rememberScrollState()
-    Column(
-        Modifier
-            .weight(1f)
-            .fillMaxWidth()
-            .verticalScroll(scroll)
-            .padding(horizontal = 20.dp, vertical = 16.dp),
+    // The app bar: the app, and who it is talking to right now.
+    val linked = state.peers.firstOrNull { it.isConnected }
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            LogoMark()
-            Column(Modifier.padding(start = 12.dp).weight(1f)) {
-                Text("DyskLink", color = Palette.TextPrimary, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        LogoMark(38.dp)
+        Column(Modifier.padding(start = 12.dp).weight(1f)) {
+            Text("DyskLink", color = Palette.TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (linked != null) {
+                    Box(Modifier.size(7.dp).clip(CircleShape).background(Palette.Mint))
+                    Spacer(Modifier.width(6.dp))
+                }
                 Text(
-                    state.localName,
+                    if (linked != null) "${linked.name} · Connected" else state.localName,
                     color = Palette.TextSecondary,
-                    fontSize = 13.sp,
+                    fontSize = 12.5.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
         }
-        Spacer(Modifier.height(24.dp))
-
-        if (tab == HomeTab.Tools) {
-            SectionLabel("TOOLS ON THIS PHONE")
-            PrayerHomeCard(onOpenPrayer)
-            Spacer(Modifier.height(12.dp))
-            NetworkHomeCard(onOpenNetwork)
-            Spacer(Modifier.height(12.dp))
-            GlassCard(onClick = onOpenDeck) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    FlatIcon(FlatIcons.deckGrid, Palette.Coral)
-                    Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text("Stream Deck", color = Palette.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                        Text(
-                            "Shortcuts and media on your computer, and scenes, streaming, and recording in OBS.",
-                            color = Palette.TextSecondary,
-                            fontSize = 12.sp,
-                            lineHeight = 17.sp,
-                        )
-                    }
+    }
+    Column(
+        Modifier
+            .weight(1f)
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 20.dp, vertical = 8.dp),
+    ) {
+        when (tab) {
+            HomeTab.Tools -> {
+                PageTitle("Tools", "Things this phone does by itself.")
+                ListGroup {
+                    PrayerHomeCard(onOpenPrayer)
+                    NetworkHomeCard(onOpenNetwork)
+                    ListRow(FlatIcons.deckGrid, TileColor.Red, "Stream Deck", "Shortcuts, media, and OBS on your computer", onClick = onOpenDeck)
+                    BarcodeHomeCard(onOpenBarcodes)
+                    DocScanHomeCard(onOpenDocScan)
+                    AuthenticatorHomeCard(onOpenAuthenticator)
+                    TodoHomeCard(onOpenTodo)
+                    WaterHomeCard(onOpenWater)
+                    PomodoroHomeCard(onOpenPomodoro)
+                    PhoneToolsHomeCard(onOpenPhoneTools)
+                    WebFilesHomeCard(onOpenWebFiles)
                 }
+                Spacer(Modifier.height(16.dp))
             }
-            Spacer(Modifier.height(12.dp))
-            BarcodeHomeCard(onOpenBarcodes)
-            Spacer(Modifier.height(12.dp))
-            DocScanHomeCard(onOpenDocScan)
-            Spacer(Modifier.height(12.dp))
-            TodoHomeCard(onOpenTodo)
-            Spacer(Modifier.height(12.dp))
-            WaterHomeCard(onOpenWater)
-            Spacer(Modifier.height(12.dp))
-            PomodoroHomeCard(onOpenPomodoro)
-            Spacer(Modifier.height(12.dp))
-            PhoneToolsHomeCard(onOpenPhoneTools)
-            Spacer(Modifier.height(12.dp))
-            WebFilesHomeCard(onOpenWebFiles)
-            Spacer(Modifier.height(12.dp))
-            ChargeCard(state.charge, state.chargeSessions, actions)
-            Spacer(Modifier.height(24.dp))
-            SectionLabel("APP")
-            AppearanceCard()
-            Spacer(Modifier.height(12.dp))
-            UpdatesCard(state.updates, state.appVersion, actions)
-            Spacer(Modifier.height(12.dp))
-            SupportCard()
-            Spacer(Modifier.height(12.dp))
-            ReportProblemCard(state.peers.count { it.isConnected })
-            Spacer(Modifier.height(16.dp))
-        } else {
-        state.updates.available?.let { release ->
-            UpdateBanner(release.version, actions.downloadUpdate, actions.skipUpdate)
-            Spacer(Modifier.height(20.dp))
-        }
-
-        if (state.batteryRestricted) {
-            BackgroundCard(onAllowBackground, onOpenSettings)
-            Spacer(Modifier.height(20.dp))
-        } else {
-            MakerBackgroundHint(Modifier.padding(bottom = 20.dp))
-        }
-        val notifications = rememberNotificationAccess()
-        if (!notifications.allowed) {
-            NotificationHint(
-                notifications,
-                "Notifications are off for DyskLink. Pairing requests, received files, and requests from other phones can't show while DyskLink is in the background.",
-            )
-            Spacer(Modifier.height(20.dp))
-        }
-
-        if (state.peers.isEmpty()) {
-            Column(
-                Modifier.fillMaxWidth().padding(top = 28.dp, bottom = 24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Radar()
-                Spacer(Modifier.height(10.dp))
-                Text("Looking for your computer", color = Palette.TextPrimary, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    "Open DyskLink on your Mac or PC and make sure both are on the same Wi-Fi.",
-                    color = Palette.TextSecondary,
-                    fontSize = 14.sp,
-                    textAlign = TextAlign.Center,
-                    lineHeight = 21.sp,
-                )
-                NetworkHint(Modifier.padding(top = 16.dp))
+            HomeTab.Settings -> {
+                PageTitle("Settings", "Version ${state.appVersion}")
+                state.updates.available?.let { release ->
+                    UpdateBanner(release.version, actions.downloadUpdate, actions.skipUpdate)
+                    Spacer(Modifier.height(16.dp))
+                }
+                AppearanceCard()
+                Spacer(Modifier.height(16.dp))
+                ChargeCard(state.charge, state.chargeSessions, actions)
+                Spacer(Modifier.height(16.dp))
+                UpdatesCard(state.updates, state.appVersion, actions)
+                Spacer(Modifier.height(16.dp))
+                HelpCard(state.peers.count { it.isConnected })
+                Spacer(Modifier.height(16.dp))
             }
-        } else {
-            SectionLabel("DEVICES")
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                state.peers.forEach { peer -> PeerCard(peer) { onOpen(peer) } }
-            }
-            if (state.peers.none(Peer::isConnected)) NetworkHint(Modifier.padding(top = 12.dp))
-            Spacer(Modifier.height(24.dp))
-        }
+            HomeTab.Devices -> {
+                PageTitle("Devices", "Your computers and phones on this Wi-Fi.")
+                state.updates.available?.let { release ->
+                    UpdateBanner(release.version, actions.downloadUpdate, actions.skipUpdate)
+                    Spacer(Modifier.height(16.dp))
+                }
+                if (state.batteryRestricted) {
+                    BackgroundCard(onAllowBackground, onOpenSettings)
+                    Spacer(Modifier.height(16.dp))
+                } else {
+                    MakerBackgroundHint(Modifier.padding(bottom = 16.dp))
+                }
+                val notifications = rememberNotificationAccess()
+                if (!notifications.allowed) {
+                    NotificationHint(
+                        notifications,
+                        "Notifications are off for DyskLink. Pairing requests, received files, and requests from other phones can't show while DyskLink is in the background.",
+                    )
+                    Spacer(Modifier.height(16.dp))
+                }
 
-        GlassCard {
-            SettingRow(
-                "Connect with other phones",
-                "Other phones with DyskLink on this Wi-Fi can pair with this one to send files, share the clipboard, ring, and see the battery. " +
-                    "SMS, notifications, and control stay with your computers. Pairing still needs the same code on both phones.",
-                state.phonesEnabled,
-                actions.setPhonesEnabled,
-            )
-        }
-        Spacer(Modifier.height(20.dp))
-
-        // A manual address attempt can fail even when the device is connected another way.
-        state.lastError?.takeIf { state.peers.none(Peer::isConnected) }?.let {
-            Text(it, color = Palette.CoralText, fontSize = 13.sp, modifier = Modifier.padding(bottom = 12.dp))
-        }
-
-        if (state.manualTargets.isNotEmpty()) {
-            SectionLabel("MANUAL ADDRESSES")
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                state.manualTargets.forEach { target ->
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(Palette.Panel.copy(alpha = 0.8f))
-                            .padding(start = 14.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
+                if (state.peers.isEmpty()) {
+                    Column(
+                        Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
+                        Radar()
+                        Spacer(Modifier.height(10.dp))
+                        Text("Looking for your computer", color = Palette.TextPrimary, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.height(8.dp))
                         Text(
-                            target.label,
+                            "Open DyskLink on your Mac or PC and make sure both are on the same Wi-Fi.",
                             color = Palette.TextSecondary,
-                            fontFamily = FontFamily.Monospace,
-                            fontSize = 13.sp,
-                            modifier = Modifier.weight(1f),
+                            fontSize = 14.sp,
+                            textAlign = TextAlign.Center,
+                            lineHeight = 21.sp,
                         )
-                        Text(
-                            "Remove",
-                            color = Palette.CoralText,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier
-                                .clip(CircleShape)
-                                .clickable { onRemoveManual(target) }
-                                .padding(horizontal = 12.dp, vertical = 10.dp),
-                        )
+                        NetworkHint(Modifier.padding(top = 16.dp))
                     }
+                } else {
+                    ListGroup {
+                        state.peers.forEach { peer -> PeerRow(peer) { onOpen(peer) } }
+                    }
+                    if (state.peers.none(Peer::isConnected)) NetworkHint(Modifier.padding(top = 12.dp))
+                    Spacer(Modifier.height(20.dp))
+                }
+
+                GroupLabel("Options")
+                ListGroup {
+                    ToggleRow(
+                        Icons.Rounded.Smartphone, TileColor.Purple, "Connect with other phones", "Send files, share the clipboard, and ring",
+                        state.phonesEnabled, actions.setPhonesEnabled,
+                    )
+                    ListRow(Icons.Rounded.Link, TileColor.Gray, "Connect with an IP address", "When a computer isn't found", onClick = onManual)
+                }
+                GroupNote(
+                    "Other phones with DyskLink on this Wi-Fi can pair with this one. SMS, notifications, and control stay with your " +
+                        "computers. Pairing still needs the same code on both phones.",
+                )
+                Spacer(Modifier.height(16.dp))
+
+                // A manual address attempt can fail even when the device is connected another way.
+                state.lastError?.takeIf { state.peers.none(Peer::isConnected) }?.let {
+                    Text(it, color = Palette.CoralText, fontSize = 13.sp, modifier = Modifier.padding(bottom = 12.dp))
+                }
+
+                if (state.manualTargets.isNotEmpty()) {
+                    GroupLabel("Manual addresses")
+                    ListGroup {
+                        state.manualTargets.forEach { target ->
+                            ListRow(Icons.Rounded.Link, TileColor.Gray, target.label) {
+                                Text(
+                                    "Remove",
+                                    color = Palette.CoralText,
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    modifier = Modifier
+                                        .clip(CircleShape)
+                                        .clickable { onRemoveManual(target) }
+                                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                                )
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(16.dp))
                 }
             }
-            Spacer(Modifier.height(16.dp))
-        }
-
-        SecondaryButton("Connect with an IP address", Modifier.fillMaxWidth(), onClick = onManual)
-        Spacer(Modifier.height(16.dp))
         }
     }
     HomeTabBar(tab, state.peers.count { it.isConnected }, state.updates.available != null, onTab)
     }
 }
 
-enum class HomeTab(val label: String) { Devices("Devices"), Tools("Tools") }
+enum class HomeTab(val label: String) { Devices("Devices"), Tools("Tools"), Settings("Settings") }
 
-/** Two tabs at the bottom: the Macs on the left, the phone's own tools on the right. */
+/** Three tabs at the bottom, each a colored tile with its name under it; the open one sits on a raised pill. */
 @Composable
 private fun HomeTabBar(tab: HomeTab, connected: Int, updateReady: Boolean, onTab: (HomeTab) -> Unit) {
     val stroke = Palette.Stroke
     Row(
         Modifier
             .fillMaxWidth()
-            .background(Palette.Ink.copy(alpha = 0.92f))
+            .background(Palette.Ink.copy(alpha = 0.96f))
             .drawBehind { drawLine(stroke, Offset(0f, 0f), Offset(size.width, 0f), 1.dp.toPx()) }
             .navigationBarsPadding()
-            .padding(horizontal = 20.dp, vertical = 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         HomeTab.entries.forEach { option ->
             val on = option == tab
-            Row(
+            val (icon, color) = when (option) {
+                HomeTab.Devices -> Icons.Default.Home to TileColor.Blue
+                HomeTab.Tools -> Icons.Default.Build to TileColor.Orange
+                HomeTab.Settings -> Icons.Default.Settings to TileColor.Gray
+            }
+            Column(
                 Modifier
                     .weight(1f)
-                    .height(52.dp)
                     .clip(RoundedCornerShape(16.dp))
-                    .background(if (on) Palette.Mint.copy(alpha = 0.14f) else Color.Transparent)
-                    .border(1.dp, if (on) Palette.Mint.copy(alpha = 0.45f) else Color.Transparent, RoundedCornerShape(16.dp))
-                    .clickable { onTab(option) },
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically,
+                    .background(if (on) Palette.PanelRaised else Color.Transparent)
+                    .clickable { onTab(option) }
+                    .padding(vertical = 6.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Icon(
-                    if (option == HomeTab.Devices) Icons.Default.Home else Icons.Default.Build,
-                    contentDescription = null,
-                    tint = if (on) Palette.Mint else Palette.TextFaint,
-                    modifier = Modifier.size(20.dp),
-                )
-                Spacer(Modifier.width(8.dp))
+                Box {
+                    IconTile(icon, color, 34.dp)
+                    val badge = when (option) {
+                        HomeTab.Devices -> connected.takeIf { it > 0 }?.toString()
+                        HomeTab.Settings -> if (updateReady) "1" else null
+                        HomeTab.Tools -> null
+                    }
+                    badge?.let {
+                        Text(
+                            it,
+                            color = if (option == HomeTab.Devices) Palette.OnFill else Palette.OnAccent,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .clip(CircleShape)
+                                .background(if (option == HomeTab.Devices) Palette.Fill else Palette.Amber)
+                                .padding(horizontal = 5.dp, vertical = 1.dp),
+                        )
+                    }
+                }
+                Spacer(Modifier.height(3.dp))
                 Text(
                     option.label,
                     color = if (on) Palette.TextPrimary else Palette.TextSecondary,
-                    fontSize = 15.sp,
+                    fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
                 )
-                val badge = when (option) {
-                    HomeTab.Devices -> connected.takeIf { it > 0 }?.toString()
-                    HomeTab.Tools -> if (updateReady) "1" else null
-                }
-                badge?.let {
-                    Spacer(Modifier.width(6.dp))
-                    Text(
-                        it,
-                        color = Palette.OnAccent,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier
-                            .clip(CircleShape)
-                            .background(if (option == HomeTab.Devices) Palette.Mint else Palette.Amber)
-                            .padding(horizontal = 6.dp, vertical = 1.dp),
-                    )
-                }
             }
         }
     }
@@ -756,79 +759,67 @@ private fun HomeTabBar(tab: HomeTab, connected: Int, updateReady: Boolean, onTab
 
 @Composable
 private fun ChargeCard(settings: ChargeReminder.Settings, sessions: List<ChargeSession>, actions: UiActions) {
-    GlassCard {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text("Charge reminder", color = Palette.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+    GroupLabel("Charging")
+    ListGroup {
+        ToggleRow(
+            Icons.Rounded.BatteryChargingFull, TileColor.Green, "Charge reminder",
+            "Tells you at ${settings.limit}% so you can unplug",
+            settings.on,
+        ) { actions.setCharge(settings.copy(on = it)) }
+        if (settings.on) {
+            Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
+                val notifications = rememberNotificationAccess()
+                if (!notifications.allowed) {
+                    NotificationHint(notifications, "Notifications are off for DyskLink, so the reminder can't show.")
+                    Spacer(Modifier.height(10.dp))
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    ChargeReminder.limitChoices.forEach { limit ->
+                        val chosen = limit == settings.limit
+                        Text(
+                            "$limit%",
+                            color = if (chosen) Color.White else Palette.TextSecondary,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .background(if (chosen) TileColor.BlueDeep else Palette.PanelRaised)
+                                .clickable { actions.setCharge(settings.copy(limit = limit)) }
+                                .padding(horizontal = 12.dp, vertical = 6.dp),
+                        )
+                    }
+                }
+            }
+        }
+        sessions.take(5).forEach { session ->
+            Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp)) {
                 Text(
-                    "Tells you once per charge when the battery reaches ${settings.limit}%, so you can unplug. Android doesn't let apps stop charging, so this only reminds.",
+                    java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT)
+                        .format(java.util.Date(session.start)),
                     color = Palette.TextSecondary,
                     fontSize = 12.sp,
-                    lineHeight = 17.sp,
+                    modifier = Modifier.weight(1f),
                 )
-            }
-            Switch(
-                checked = settings.on,
-                onCheckedChange = { actions.setCharge(settings.copy(on = it)) },
-                modifier = Modifier.padding(start = 10.dp),
-            )
-        }
-        if (settings.on) {
-            val notifications = rememberNotificationAccess()
-            if (!notifications.allowed) {
-                Spacer(Modifier.height(10.dp))
-                NotificationHint(notifications, "Notifications are off for DyskLink, so the reminder can't show.")
-            }
-            Spacer(Modifier.height(10.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                ChargeReminder.limitChoices.forEach { limit ->
-                    val chosen = limit == settings.limit
-                    Text(
-                        "$limit%",
-                        color = if (chosen) Palette.OnAccent else Palette.TextSecondary,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier
-                            .clip(CircleShape)
-                            .background(if (chosen) Palette.Mint else Palette.PanelRaised)
-                            .clickable { actions.setCharge(settings.copy(limit = limit)) }
-                            .padding(horizontal = 10.dp, vertical = 6.dp),
-                    )
-                }
+                val end = session.end
+                Text(
+                    if (end == null) "${session.startLevel}% → charging"
+                    else "${session.startLevel}% → ${session.endLevel}% in ${((end - session.start) / 60_000).coerceAtLeast(1)} min",
+                    color = if (end == null) Palette.MintText else Palette.TextPrimary,
+                    fontSize = 12.sp,
+                )
             }
         }
         if (sessions.isNotEmpty()) {
-            Spacer(Modifier.height(12.dp))
-            Text("RECENT CHARGES", color = Palette.TextFaint, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
-            sessions.take(5).forEach { session ->
-                Spacer(Modifier.height(6.dp))
-                Row {
-                    Text(
-                        java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT)
-                            .format(java.util.Date(session.start)),
-                        color = Palette.TextSecondary,
-                        fontSize = 12.sp,
-                        modifier = Modifier.weight(1f),
-                    )
-                    val end = session.end
-                    Text(
-                        if (end == null) "${session.startLevel}% → charging"
-                        else "${session.startLevel}% → ${session.endLevel}% in ${((end - session.start) / 60_000).coerceAtLeast(1)} min",
-                        color = if (end == null) Palette.MintText else Palette.TextPrimary,
-                        fontSize = 12.sp,
-                    )
-                }
-            }
-            Spacer(Modifier.height(8.dp))
             Text(
-                "Clear",
+                "Clear history",
                 color = Palette.TextSecondary,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.clip(CircleShape).clickable(onClick = actions.clearCharge).padding(vertical = 4.dp, horizontal = 2.dp),
+                modifier = Modifier.clickable(onClick = actions.clearCharge).padding(horizontal = 14.dp, vertical = 10.dp),
             )
         }
     }
+    GroupNote("Android doesn't let apps stop charging, so this only reminds you once per charge.")
 }
 
 @Composable
@@ -852,36 +843,21 @@ private fun UpdateBanner(version: String, onDownload: () -> Unit, onSkip: () -> 
 
 @Composable
 private fun UpdatesCard(updates: Updates.State, version: String, actions: UiActions) {
-    GlassCard {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text("Check for updates", color = Palette.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                Text(
-                    "Once a day, reads the list of releases on GitHub and tells you when a new version is out. Nothing is downloaded until you choose Download.",
-                    color = Palette.TextSecondary,
-                    fontSize = 12.sp,
-                    lineHeight = 17.sp,
-                )
-            }
-            Switch(
-                checked = updates.auto,
-                onCheckedChange = actions.setAutoUpdates,
-                modifier = Modifier.padding(start = 10.dp),
-            )
-        }
-        Spacer(Modifier.height(10.dp))
-        Text(
-            updates.status ?: "This is version $version.",
-            color = Palette.TextSecondary,
-            fontSize = 13.sp,
+    GroupLabel("Updates")
+    ListGroup {
+        ToggleRow(
+            Icons.Rounded.SystemUpdate, TileColor.Blue, "Check for updates",
+            "Once a day, from the releases on GitHub",
+            updates.auto, actions.setAutoUpdates,
         )
-        Spacer(Modifier.height(10.dp))
-        SecondaryButton(
+        ListRow(
+            Icons.Rounded.SystemUpdate, TileColor.Gray,
             if (updates.isChecking) "Checking…" else "Check now",
-            Modifier.fillMaxWidth(),
+            updates.status ?: "This is version $version.",
             onClick = { if (!updates.isChecking) actions.checkUpdates() },
         )
     }
+    GroupNote("Nothing is downloaded until you choose Download.")
 }
 
 /** System, Dark, or Light. Applies at once, since the theme reads the setting at the root. */
@@ -889,54 +865,28 @@ private fun UpdatesCard(updates: Updates.State, version: String, actions: UiActi
 private fun AppearanceCard() {
     val context = androidx.compose.ui.platform.LocalContext.current
     val mode = AppearanceStore.mode(context)
-    GlassCard {
-        Text("Appearance", color = Palette.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-        Text(
-            "System follows the phone's dark theme setting.",
-            color = Palette.TextSecondary,
-            fontSize = 12.sp,
-            lineHeight = 17.sp,
-        )
-        Spacer(Modifier.height(10.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    GroupLabel("Appearance")
+    ListGroup {
+        ListRow(Icons.Rounded.DarkMode, TileColor.Gray, "Theme", "System follows the phone's dark theme") {}
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp)
+                .clip(RoundedCornerShape(12.dp)).background(Palette.PanelRaised).padding(3.dp),
+        ) {
             Appearance.entries.forEach { option ->
                 val chosen = option == mode
                 Text(
                     option.label,
-                    color = if (chosen) Palette.OnAccent else Palette.TextSecondary,
+                    color = if (chosen) Palette.TextPrimary else Palette.TextSecondary,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold,
+                    textAlign = TextAlign.Center,
                     modifier = Modifier
-                        .clip(CircleShape)
-                        .background(if (chosen) Palette.Mint else Palette.PanelRaised)
+                        .weight(1f)
+                        .clip(RoundedCornerShape(9.dp))
+                        .background(if (chosen) Palette.Panel else Color.Transparent)
                         .clickable { AppearanceStore.set(context, option) }
-                        .padding(horizontal = 14.dp, vertical = 6.dp),
+                        .padding(vertical = 7.dp),
                 )
-            }
-        }
-    }
-}
-
-/** Same as the Support card in the Mac app's Advanced page. */
-@Composable
-private fun SupportCard() {
-    val context = androidx.compose.ui.platform.LocalContext.current
-    GlassCard {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(androidx.compose.material.icons.Icons.Rounded.Favorite, contentDescription = null, tint = Palette.Coral, modifier = Modifier.size(22.dp))
-            Spacer(Modifier.width(14.dp))
-            Column(Modifier.weight(1f)) {
-                Text("Support DyskLink", color = Palette.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                Text("Donations help keep this project going.", color = Palette.TextSecondary, fontSize = 12.sp, lineHeight = 17.sp)
-            }
-            Spacer(Modifier.width(10.dp))
-            SecondaryButton("Buy me a coffee") {
-                runCatching {
-                    context.startActivity(
-                        android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(DONATION_URL))
-                            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
-                    )
-                }
             }
         }
     }
@@ -944,29 +894,34 @@ private fun SupportCard() {
 
 private const val DONATION_URL = "https://buymeacoffee.com/fannydevz"
 
-/** Same as the Report a problem card in the Mac app's Advanced page. */
+/** Support and Report a problem, as the Mac app's Advanced page has them. */
 @Composable
-private fun ReportProblemCard(connectedComputers: Int) {
+private fun HelpCard(connectedComputers: Int) {
     val context = androidx.compose.ui.platform.LocalContext.current
     var failed by remember { mutableStateOf(false) }
-    GlassCard {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(androidx.compose.material.icons.Icons.Rounded.Feedback, contentDescription = null, tint = Palette.Sky, modifier = Modifier.size(22.dp))
-            Spacer(Modifier.width(14.dp))
-            Column(Modifier.weight(1f)) {
-                Text(Support.REPORT_TITLE, color = Palette.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                Text(Support.REPORT_DETAIL, color = Palette.TextSecondary, fontSize = 12.sp, lineHeight = 17.sp)
-            }
-        }
-        Spacer(Modifier.height(12.dp))
-        SecondaryButton("Open WhatsApp") { failed = !Support.report(context, connectedComputers) }
-        if (failed) {
-            Spacer(Modifier.height(10.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(Support.FAILURE_MESSAGE, color = Palette.AmberText, fontSize = 12.sp, lineHeight = 17.sp, modifier = Modifier.weight(1f))
-                Spacer(Modifier.width(10.dp))
-                SecondaryButton("Copy") { Support.copyNumber(context) }
-            }
+    GroupLabel("Help")
+    ListGroup {
+        ListRow(
+            androidx.compose.material.icons.Icons.Rounded.Favorite, TileColor.Red, "Support DyskLink", "Donations keep this project going",
+            onClick = {
+                runCatching {
+                    context.startActivity(
+                        android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(DONATION_URL))
+                            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+                    )
+                }
+            },
+        )
+        ListRow(
+            androidx.compose.material.icons.Icons.Rounded.Feedback, TileColor.Orange, Support.REPORT_TITLE, Support.REPORT_DETAIL,
+            onClick = { failed = !Support.report(context, connectedComputers) },
+        )
+    }
+    if (failed) {
+        Row(Modifier.padding(start = 6.dp, end = 6.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(Support.FAILURE_MESSAGE, color = Palette.AmberText, fontSize = 12.sp, lineHeight = 17.sp, modifier = Modifier.weight(1f))
+            Spacer(Modifier.width(10.dp))
+            SecondaryButton("Copy") { Support.copyNumber(context) }
         }
     }
 }
@@ -1004,45 +959,29 @@ internal fun SectionLabel(text: String) {
 }
 
 @Composable
-private fun PeerCard(peer: Peer, onClick: () -> Unit) {
-    GlassCard(onClick = onClick) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                Modifier
-                    .size(46.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(Palette.Contrast.copy(alpha = 0.06f)),
-                contentAlignment = Alignment.Center,
-            ) {
-                if (peer.isPhone) {
-                    Icon(FlatIcons.phone, contentDescription = null, tint = if (peer.isConnected) Palette.Mint else Palette.TextFaint, modifier = Modifier.size(26.dp))
-                } else {
-                    LaptopGlyph(if (peer.isConnected) Palette.Mint else Palette.TextFaint, Modifier.size(28.dp))
-                }
-            }
-            Column(Modifier.padding(horizontal = 13.dp).weight(1f)) {
-                Text(
-                    peer.name,
-                    color = Palette.TextPrimary,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    when {
-                        !peer.isPaired -> "Tap to pair"
-                        peer.isConnected -> "Connected"
-                        else -> "Not connected"
-                    },
-                    color = if (!peer.isPaired) Palette.MintText else Palette.TextSecondary,
-                    fontSize = 13.sp,
-                )
-            }
-            val percent = peer.info?.batteryPercent
-            if (peer.isConnected && percent != null) {
-                Text("$percent%", color = Palette.text(Palette.battery(percent)), fontSize = 14.sp, fontWeight = FontWeight.Bold)
-            }
+private fun PeerRow(peer: Peer, onClick: () -> Unit) {
+    val icon = when {
+        peer.isPhone -> Icons.Rounded.Smartphone
+        peer.isMac -> Icons.Rounded.Laptop
+        else -> Icons.Rounded.DesktopWindows
+    }
+    val color = when {
+        !peer.isPaired -> TileColor.Blue
+        peer.isConnected -> TileColor.Green
+        else -> TileColor.Gray
+    }
+    val percent = peer.info?.batteryPercent
+    ListRow(
+        icon, color, peer.name,
+        when {
+            !peer.isPaired -> "Tap to pair"
+            peer.isConnected -> "Connected"
+            else -> "Not connected"
+        },
+        onClick = onClick,
+    ) {
+        if (peer.isConnected && percent != null) {
+            Text("$percent%", color = Palette.text(Palette.battery(percent)), fontSize = 14.sp, fontWeight = FontWeight.Bold)
         }
     }
 }
@@ -1071,12 +1010,12 @@ private fun ChargeChip(label: String, on: Boolean, modifier: Modifier, onClick: 
     Box(
         modifier
             .clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
-            .background(if (on) Palette.Mint else Palette.Contrast.copy(alpha = 0.08f))
+            .background(if (on) Palette.Fill else Palette.Contrast.copy(alpha = 0.08f))
             .clickable(onClick = onClick)
             .padding(vertical = 10.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(label, color = if (on) Palette.OnAccent else Palette.TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+        Text(label, color = if (on) Palette.OnFill else Palette.TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 
@@ -1188,29 +1127,71 @@ private fun DetailScreen(
         )
         Spacer(Modifier.height(8.dp))
 
-        // Who this Mac is, at a glance.
+        // Who this is, at a glance: this phone, the link, and the other device.
         GlassCard {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                // A desktop PC has no battery: its picture instead of an empty ring.
-                if (info?.batteryPercent == null && peer.isComputer && !peer.isMac) {
-                    Box(
-                        Modifier.size(76.dp).clip(CircleShape).background(Palette.Contrast.copy(alpha = 0.06f)),
-                        contentAlignment = Alignment.Center,
-                    ) { LaptopGlyph(if (peer.isConnected) Palette.Mint else Palette.TextFaint, Modifier.size(38.dp)) }
-                } else {
-                    MiniBattery(info?.batteryPercent, info?.isCharging == true)
-                }
-                Spacer(Modifier.width(16.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(peer.name, color = Palette.TextPrimary, fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    Text(info?.model ?: peer.model, color = Palette.TextSecondary, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            val linked = peer.isConnected
+            val asleep = linked && peer.maybeAsleep && peer.isMac
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Icon(FlatIcons.phone, contentDescription = null, tint = Palette.TextPrimary, modifier = Modifier.size(44.dp))
                     Spacer(Modifier.height(8.dp))
-                    when {
-                        peer.isConnected && peer.maybeAsleep && peer.isMac -> StatusPill("Not answering", Palette.AmberText)
-                        peer.isConnected -> StatusPill(if (peer.viaUsb) "Connected over USB" else "Connected", Palette.Mint)
-                        else -> StatusPill("Not connected", Palette.TextFaint)
-                    }
+                    Text(android.os.Build.MODEL, color = Palette.TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text("This phone", color = Palette.TextFaint, fontSize = 11.sp)
                 }
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                    // The link: a colored line when connected, a faint one when not.
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(3.dp)
+                            .clip(CircleShape)
+                            .background(
+                                SolidColor(if (linked && !asleep) Palette.Mint else Palette.Stroke),
+                            ),
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        when {
+                            asleep -> "Not answering"
+                            linked -> if (peer.viaUsb) "USB" else "Wi-Fi"
+                            else -> "Offline"
+                        },
+                        color = Palette.TextFaint,
+                        fontSize = 11.sp,
+                    )
+                }
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                    if (peer.isPhone) {
+                        Icon(FlatIcons.phone, contentDescription = null, tint = if (linked) Palette.Mint else Palette.TextFaint, modifier = Modifier.size(44.dp))
+                    } else {
+                        LaptopGlyph(if (linked) Palette.Mint else Palette.TextFaint, Modifier.size(48.dp))
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    Text(peer.name, color = Palette.TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+                    Text(info?.model ?: peer.model, color = Palette.TextFaint, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+            Spacer(Modifier.height(14.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                when {
+                    asleep -> StatusPill("Not answering", Palette.AmberText)
+                    linked -> StatusPill(if (peer.viaUsb) "Connected over USB" else "Connected", Palette.Mint)
+                    else -> StatusPill("Not connected", Palette.TextFaint)
+                }
+                val percent = info?.batteryPercent
+                if (percent != null) {
+                    Spacer(Modifier.width(10.dp))
+                    Text(
+                        (if (info?.isCharging == true) "⚡ " else "") + "$percent%",
+                        color = Palette.text(Palette.battery(percent)),
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+            }
+            if (linked && peer.isComputer && peer.canSeeComputerScreen) {
+                Spacer(Modifier.height(14.dp))
+                PrimaryButton("Show ${peer.name}'s screen", Modifier.fillMaxWidth()) { onOpenFeature(Feature.MacScreen) }
             }
             if (peer.isConnected && peer.maybeAsleep && peer.isMac) {
                 Spacer(Modifier.height(12.dp))
@@ -1294,17 +1275,16 @@ private fun DetailScreen(
             }
             if (peer.isComputer) {
                 Spacer(Modifier.height(24.dp))
-                SectionLabel("CONTROL THE PC")
-                pcFeatures(peer).chunked(2).forEach { row ->
-                    Row(Modifier.padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        row.forEach { item -> FeatureTile(item, Modifier.weight(1f), item.pcTitle, item.pcBlurb(peer)) { onOpenFeature(item) } }
-                        if (row.size == 1) Spacer(Modifier.weight(1f))
+                GroupLabel("Control the PC")
+                ListGroup {
+                    pcFeatures(peer).forEach { item ->
+                        ListRow(item.icon, tileFor(item.tint), item.pcTitle, item.pcBlurb(peer), onClick = { onOpenFeature(item) })
                     }
                 }
                 if (peer.info?.inputTrusted == false) {
-                    Text(
+                    GroupNote(
                         "The touchpad and keyboard are off on this PC. Turn on \"Phones can control this PC\" in DyskLink there. On Linux, also allow remote control when the PC asks, or follow the steps DyskLink shows there.",
-                        color = Palette.AmberText, fontSize = 12.sp, lineHeight = 17.sp,
+                        Palette.AmberText,
                     )
                 }
             }
@@ -1344,11 +1324,10 @@ private fun DetailScreen(
             }
 
             Spacer(Modifier.height(24.dp))
-            SectionLabel("CONTROL THE MAC")
-            Feature.entries.filter { it != Feature.Sharing }.chunked(2).forEach { row ->
-                Row(Modifier.padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    row.forEach { item -> FeatureTile(item, Modifier.weight(1f)) { onOpenFeature(item) } }
-                    if (row.size == 1) Spacer(Modifier.weight(1f))
+            GroupLabel("Control the Mac")
+            ListGroup {
+                Feature.entries.filter { it != Feature.Sharing }.forEach { item ->
+                    ListRow(item.icon, tileFor(item.tint), item.title, item.blurb, onClick = { onOpenFeature(item) })
                 }
             }
 
@@ -1365,51 +1344,45 @@ private fun DetailScreen(
 
         if (!peer.isPhone) {
         Spacer(Modifier.height(24.dp))
-        SectionLabel("CLIPBOARD")
-        GlassCard {
-            SettingRow(
-                "Automatic clipboard",
-                if (peer.isPhone) "Text copied on ${peer.name} comes straight to this phone, when it sends it with Clipboard or Send clipboard."
-                else "Text copied on the $kind comes straight to this phone. Send from the phone with Send clipboard in the DyskLink notification.",
-                clipboardEnabled,
-                onToggleClipboard,
+        GroupLabel("Clipboard")
+        ListGroup {
+            ToggleRow(
+                Icons.Rounded.ContentPaste, TileColor.Teal, "Automatic clipboard",
+                "Text copied on the $kind comes to this phone",
+                clipboardEnabled, onToggleClipboard,
             )
             if (clipboardEnabled) {
-                Box(Modifier.fillMaxWidth().padding(vertical = 12.dp).height(1.dp).background(Palette.Stroke))
-                SettingRow(
-                    "Send phone copies automatically",
-                    "Sends text to every paired device as soon as you tap Copy. Uses Accessibility to notice Copy buttons, without storing what's on screen. Passwords can be sent unless the app marks them private.",
-                    clipboardAuto,
-                    onToggleClipboardAuto,
+                ToggleRow(
+                    Icons.Rounded.ContentCopy, TileColor.Blue, "Send phone copies automatically",
+                    "As soon as you tap Copy",
+                    clipboardAuto, onToggleClipboardAuto,
                 )
             }
         }
+        GroupNote(
+            if (clipboardEnabled) "Send from the phone with Send clipboard in the DyskLink notification. Automatic sending uses Accessibility to notice Copy buttons, without storing what's on screen. Passwords can be sent unless the app marks them private."
+            else "Text copied on the $kind comes straight to this phone. Send from the phone with Send clipboard in the DyskLink notification.",
+        )
 
         }
 
         if (peer.isMac) {
         Spacer(Modifier.height(24.dp))
-        SectionLabel("PHOTOS")
+        GroupLabel("Photos")
         PhotoSyncCard(peer)
         }
 
         // Notifications, SMS and calls work with every computer, not only a Mac.
         if (peer.isComputer) {
         Spacer(Modifier.height(24.dp))
-        SectionLabel("THIS PHONE")
-        GlassCard(onClick = { onOpenFeature(Feature.Sharing) }) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(if (peer.isMac) Feature.Sharing.title else "Phone data for PC", color = Palette.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                    Text(
-                        "Notifications, SMS, calls, contacts, files, screen, and control. Everything stays off until you turn it on.",
-                        color = Palette.TextSecondary,
-                        fontSize = 12.sp,
-                        lineHeight = 17.sp,
-                    )
-                }
-                Text("›", color = Palette.TextFaint, fontSize = 22.sp, modifier = Modifier.padding(start = 10.dp))
-            }
+        GroupLabel("This phone")
+        ListGroup {
+            ListRow(
+                Icons.Rounded.Smartphone, TileColor.Purple,
+                if (peer.isMac) Feature.Sharing.title else "Phone data for PC",
+                "Notifications, SMS, calls, files, and more. All off until you turn them on.",
+                onClick = { onOpenFeature(Feature.Sharing) },
+            )
         }
 
         }
@@ -1429,7 +1402,7 @@ private fun DetailScreen(
             }
         } else {
         Spacer(Modifier.height(24.dp))
-        SectionLabel("ABOUT THIS ${kind.uppercase()}")
+        GroupLabel("About this $kind")
         GlassCard {
             AboutRows(info, null)
         }

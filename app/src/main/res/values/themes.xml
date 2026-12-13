@@ -10,5 +10,5 @@
         <item name="android:colorBackground">@color/window_background</item>
     </style>
 
-    <color name="window_background">#090D13</color>
+    <color name="window_background">#1E1E20</color>
 </resources>

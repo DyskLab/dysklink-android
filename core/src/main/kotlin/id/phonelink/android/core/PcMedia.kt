@@ -28,7 +28,7 @@ object PcRules {
     val NOTCH = setOf(MessageType.NOTCH_STATE)
     /** The phone's contacts and files, served only to a PC that listed `pc-contacts` or `pc-files`. */
     val CONTACTS = setOf(MessageType.CONTACTS_LIST)
-    val FILES = setOf(MessageType.FS_LIST, MessageType.FS_GET)
+    val FILES = setOf(MessageType.FS_LIST, MessageType.FS_GET, MessageType.FS_RENAME, MessageType.FS_DELETE)
 
     /** The cap a PC needs for a message it sends to the phone, or null when every computer may send it. */
     fun capFor(type: String): String? = when (type) {

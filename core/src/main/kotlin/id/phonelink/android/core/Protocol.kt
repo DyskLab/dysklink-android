@@ -126,8 +126,10 @@ object PhoneLinkProtocol {
     val PHONE_CAPS: List<String> = CAPS + listOf(
         CAP_P2P_SCREEN, CAP_P2P_CAMERA, CAP_P2P_NOTIFY, CAP_P2P_TALK, CAP_P2P_SOUND,
         CAP_P2P_OPEN, CAP_P2P_MEDIA, CAP_P2P_MONITOR, CAP_P2P_QUIET, CAP_P2P_LOCATE,
-        CAP_P2P_SMS, CAP_P2P_MOVE, CAP_P2P_BACKUP,
+        CAP_P2P_SMS, CAP_P2P_MOVE, CAP_P2P_BACKUP, CAP_TOTP_SYNC,
     ) + PC_FEATURE_CAPS
+    /** Authenticator sync (`totp.sync`), listed by phones, Macs, and PCs alike. See [TotpBook]. */
+    const val CAP_TOTP_SYNC = "totp-sync"
     const val PAIRING_TIMEOUT_MS = 60_000L
     const val MAX_CLIPBOARD_CHARS = 256 * 1024
 }
@@ -359,6 +361,8 @@ data class NotchAction(val kind: String, val id: String? = null, val text: Strin
 @Serializable
 data class Envelope(
     val type: String,
+    /** On `totp.sync`: the authenticator's records (see [TotpBook]). */
+    val totp: TotpSync? = null,
     val hello: Hello? = null,
     val info: DeviceInfo? = null,
     val text: String? = null,
@@ -391,6 +395,10 @@ data class Envelope(
     /** On `gallery.get`: which photo or video to send. */
     val galleryId: Long? = null,
     val path: String? = null,
+    /** On `fs.rename`: the new name, with no folder. On `fs.result` of a rename: the name it now has. */
+    val newName: String? = null,
+    /** On `fs.result`: whether the change was made. */
+    val ok: Boolean? = null,
     /** On `fs.list`: also include files whose names start with a dot. */
     val hidden: Boolean? = null,
     val entries: List<FsEntry>? = null,
@@ -568,6 +576,12 @@ object MessageType {
     const val FS_LIST = "fs.list"
     const val FS_LISTING = "fs.listing"
     const val FS_GET = "fs.get"
+    /** Rename one file or folder (`path`, `newName`). Answered with [FS_RESULT]. Needs the phone's "Change files" switch. */
+    const val FS_RENAME = "fs.rename"
+    /** Delete one file or an empty folder (`path`). Answered with [FS_RESULT]. Needs the phone's "Change files" switch. */
+    const val FS_DELETE = "fs.delete"
+    /** The answer to [FS_RENAME] and [FS_DELETE]: `path` as asked, `newName` after a rename, `ok`, and `error`. */
+    const val FS_RESULT = "fs.result"
     const val SCREEN_REQUEST = "screen.request"
     const val SCREEN_STARTED = "screen.started"
     const val SCREEN_FRAME = "screen.frame"
@@ -599,6 +613,7 @@ object MessageType {
     const val CONTROL = "control"
     const val NOTCH_STATE = "notch.state"
     const val NOTCH_ACTION = "notch.action"
+    const val TOTP_SYNC = "totp.sync"
     const val RING = "ring"
     /** Phone to phone (1.5): offer a web, map, or phone link (`text`, `key`). Answered with `link.result`. */
     const val LINK_OPEN = "link.open"

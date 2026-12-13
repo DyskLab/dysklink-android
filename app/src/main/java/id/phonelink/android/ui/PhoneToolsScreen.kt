@@ -82,22 +82,11 @@ private enum class ToolsTab(val label: String) { Storage("Storage"), Apps("Apps"
 @Composable
 fun PhoneToolsHomeCard(onOpen: () -> Unit) {
     val (free, total) = remember { PhoneApps.storage() }
-    GlassCard(onClick = onOpen) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            FlatIcon(Icons.Rounded.CleaningServices, Palette.Violet)
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text("Phone tools", color = Palette.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                Text(
-                    if (total > 0) "${formatSize(free)} free of ${formatSize(total)}. Clean up, apps, and permissions."
-                    else "Clean up storage, check apps and their permissions.",
-                    color = Palette.TextSecondary,
-                    fontSize = 12.sp,
-                    lineHeight = 17.sp,
-                )
-            }
-        }
-    }
+    ListRow(
+        Icons.Rounded.CleaningServices, TileColor.Purple, "Phone tools",
+        if (total > 0) "${formatSize(free)} free of ${formatSize(total)}" else "Storage, apps, and permissions",
+        onClick = onOpen,
+    )
 }
 
 @Composable
@@ -154,14 +143,14 @@ fun PhoneToolsScreen(onBack: () -> Unit, onAllowFiles: () -> Unit) {
 
     FeatureScaffold("Phone tools", onBack) {
         Row(
-            Modifier.fillMaxWidth().clip(CircleShape).background(Palette.PanelRaised).padding(4.dp),
+            Modifier.fillMaxWidth().clip(CircleShape).background(if (Palette.IsDark) Palette.Ink else Palette.PanelRaised).padding(4.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             ToolsTab.entries.forEach { option ->
                 val on = option == tab
                 Text(
                     option.label,
-                    color = if (on) Palette.OnAccent else Palette.TextSecondary,
+                    color = if (on) Palette.TextPrimary else Palette.TextSecondary,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
@@ -169,7 +158,7 @@ fun PhoneToolsScreen(onBack: () -> Unit, onAllowFiles: () -> Unit) {
                     modifier = Modifier
                         .weight(1f)
                         .clip(CircleShape)
-                        .background(if (on) Palette.Mint else Color.Transparent)
+                        .background(if (on) (if (Palette.IsDark) Palette.PanelRaised else Palette.Panel) else Color.Transparent)
                         .clickable { tab = option }
                         .padding(vertical = 9.dp),
                 )
@@ -360,11 +349,11 @@ private fun CleanRow(item: CleanItem, on: Boolean, onView: () -> Unit, onToggle:
     ) {
         Box(
             Modifier.size(22.dp).clip(RoundedCornerShape(7.dp))
-                .background(if (on) Palette.Mint else Color.Transparent)
-                .border(1.5.dp, if (on) Palette.Mint else Palette.TextFaint, RoundedCornerShape(7.dp)),
+                .background(if (on) Palette.Fill else Color.Transparent)
+                .border(1.5.dp, if (on) Palette.Fill else Palette.TextFaint, RoundedCornerShape(7.dp)),
             contentAlignment = Alignment.Center,
         ) {
-            if (on) Icon(Icons.Rounded.Check, null, tint = Palette.OnAccent, modifier = Modifier.size(16.dp))
+            if (on) Icon(Icons.Rounded.Check, null, tint = Palette.OnFill, modifier = Modifier.size(16.dp))
         }
         Spacer(Modifier.width(12.dp))
         if (item.isFolder) FlatIcon(Icons.Rounded.Folder, Palette.Sky, size = 30.dp) else FlatIcon(FlatIcons.file(item.name), Palette.Sky, size = 30.dp)
@@ -572,10 +561,10 @@ private fun LazyListScope.permissionGroup(group: PermissionGroup, holders: List<
 }
 
 @Composable
-private fun ToolChip(text: String, on: Boolean, color: Color = Palette.Mint, onClick: () -> Unit) {
+private fun ToolChip(text: String, on: Boolean, color: Color = Palette.Fill, onClick: () -> Unit) {
     Text(
         text,
-        color = if (on) Palette.OnAccent else Palette.TextSecondary,
+        color = if (on) Palette.OnFill else Palette.TextSecondary,
         fontSize = 13.sp,
         fontWeight = FontWeight.SemiBold,
         maxLines = 1,

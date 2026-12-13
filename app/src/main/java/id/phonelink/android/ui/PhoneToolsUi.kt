@@ -47,16 +47,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 /** A Tools tab card: icon, title, and one live line. */
 @Composable
 internal fun ToolHomeCard(icon: ImageVector, tint: Color, title: String, summary: String, onOpen: () -> Unit) {
-    GlassCard(onClick = onOpen) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            FlatIcon(icon, tint)
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text(title, color = Palette.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                Text(summary, color = Palette.TextSecondary, fontSize = 12.sp, lineHeight = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-        }
-    }
+    ListRow(icon, tileFor(tint), title, summary, onClick = onOpen)
 }
 
 /** A setting picked from a short list with minus and plus. */

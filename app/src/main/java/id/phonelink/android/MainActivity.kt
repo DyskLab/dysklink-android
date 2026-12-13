@@ -173,6 +173,8 @@ class MainActivity : ComponentActivity() {
                             dndAccess = dndAccess.value,
                             charge = charge,
                             chargeSessions = chargeSessions,
+                            totp = connections.totp,
+                            totpChange = connections::totpChange,
                             prayerRequest = prayerRequest.value,
                             featureRequest = featureRequest.value,
                             phonesEnabled = phonesEnabled,
@@ -633,7 +635,7 @@ class MainActivity : ComponentActivity() {
             feature == PhoneFeature.ScreenTime -> startActivity(PhoneApps.usageAccessIntent(this))
             feature == PhoneFeature.Notifications ->
                 startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
-            feature == PhoneFeature.Files && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R -> startActivity(
+            (feature == PhoneFeature.Files || feature == PhoneFeature.FilesEdit) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R -> startActivity(
                 Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:$packageName")),
             )
             else -> featurePermissions.launch(PhoneDataImpl.runtimePermissions(feature).toTypedArray())

@@ -12,8 +12,8 @@ android {
         applicationId = "id.dysklink.android"
         minSdk = 26
         targetSdk = 36
-        versionCode = 14
-        versionName = "1.6.1"
+        versionCode = 16
+        versionName = "1.7.0"
     }
 
     // The release key stays outside the repository. scripts/release-apk.sh passes its path and password,

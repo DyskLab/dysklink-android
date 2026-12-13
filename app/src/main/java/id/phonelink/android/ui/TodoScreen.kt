@@ -170,14 +170,11 @@ fun TodoScreen(onBack: () -> Unit) {
         val visible = list.visible(now, zone)
         val open = list.open
         val doneToday = list.doneToday(now, zone)
-        Text(
-            when {
-                visible.isEmpty() -> "No tasks yet. Finished tasks are cleared the next day."
-                else -> "${open.size} left · $doneToday done today"
-            },
-            color = Palette.TextSecondary,
-            fontSize = 13.sp,
-        )
+        if (visible.isEmpty()) {
+            GroupNote("No tasks yet. Finished tasks are cleared the next day.")
+        } else {
+            GroupLabel("${open.size} left, $doneToday done today")
+        }
         Spacer(Modifier.height(10.dp))
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()),
@@ -219,13 +216,8 @@ fun TodoScreen(onBack: () -> Unit) {
                 ToolLink("Clear finished", Palette.TextSecondary) { TodoStore.clearDone(context) }
             }
             if (visible.isNotEmpty()) {
-                Text(
-                    "Tap a task to rename it. Drag the handle to reorder, swipe sideways to delete.",
-                    color = Palette.TextFaint,
-                    fontSize = 12.sp,
-                    lineHeight = 16.sp,
-                    modifier = Modifier.padding(top = 4.dp, bottom = 12.dp),
-                )
+                GroupNote("Tap a task to rename it. Drag the handle to reorder, swipe sideways to delete.")
+                Spacer(Modifier.height(12.dp))
             }
         }
     }

@@ -51,6 +51,8 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.material.icons.rounded.Send
+import androidx.compose.material.icons.rounded.Image
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -185,10 +187,13 @@ fun DocScanScreen(
                     } else {
                         PrimaryButton(busy ?: "Scan a document", Modifier.fillMaxWidth()) { if (busy == null) startScan() }
                     }
-                    Spacer(Modifier.height(12.dp))
+                }
+            }
+            item {
+                ListGroup {
                     ToggleRow(
-                        "Also keep pages as JPEG",
-                        "Saved next to the PDF, and copied with it when you save to Documents.",
+                        Icons.Rounded.Image, TileColor.Orange, "Also keep pages as JPEG",
+                        "Saved next to the PDF, and copied with it to Documents",
                         keepJpeg,
                     ) {
                         keepJpeg = it
@@ -198,12 +203,15 @@ fun DocScanScreen(
             }
             if (targets.isNotEmpty()) item {
                 GlassCard {
-                    ScanTargetPicker("SEND NEW SCANS TO", targets, target) { target = it }
-                    targetPeer?.let { peer ->
-                        Spacer(Modifier.height(12.dp))
+                    ScanTargetPicker("Send new scans to", targets, target) { target = it }
+                }
+            }
+            targetPeer?.let { peer ->
+                item {
+                    ListGroup {
                         ToggleRow(
-                            "Send to ${peer.name} right away",
-                            if (peer.isConnected) "The PDF goes to Downloads/DyskLink there." else "${peer.name} isn't connected, so scans wait here.",
+                            Icons.Rounded.Send, TileColor.Blue, "Send to ${peer.name} right away",
+                            if (peer.isConnected) "The PDF goes to Downloads/DyskLink there" else "${peer.name} isn't connected, so scans wait here",
                             autoSend,
                         ) {
                             autoSend = it
@@ -214,7 +222,7 @@ fun DocScanScreen(
             }
             if (scans.isNotEmpty()) {
                 item {
-                    Text("RECENT SCANS", color = Palette.TextFaint, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp,
+                    Text("Recent scans", color = Palette.TextSecondary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.padding(top = 6.dp, start = 2.dp))
                 }
             }
@@ -457,7 +465,7 @@ private fun ScanSheet(
             if (computers.isNotEmpty()) {
                 Text("A computer adds a text layer to the PDF, so it can be searched there.", color = Palette.TextFaint, fontSize = 11.5.sp)
             }
-            Text("TEXT IN THE SCAN", color = Palette.TextFaint, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+            Text("Text in the scan", color = Palette.TextSecondary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
             if (text.isEmpty()) {
                 Text("No text was found. Handwriting and photos usually have none.", color = Palette.TextFaint, fontSize = 12.5.sp)
             } else {

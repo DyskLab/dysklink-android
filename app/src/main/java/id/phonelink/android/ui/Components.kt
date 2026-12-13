@@ -104,7 +104,7 @@ fun Radar(modifier: Modifier = Modifier) {
             Modifier.size(74.dp).clip(CircleShape).background(Palette.Accent),
             contentAlignment = Alignment.Center,
         ) {
-            LaptopGlyph(Palette.OnAccent, Modifier.size(40.dp))
+            LaptopGlyph(Palette.OnFill, Modifier.size(40.dp))
         }
     }
 }
@@ -117,7 +117,7 @@ fun StorageBar(free: Long, total: Long) {
     ) {
         Box(
             Modifier.fillMaxWidth(used).fillMaxHeight().clip(CircleShape)
-                .background(Brush.horizontalGradient(listOf(Palette.Mint, Palette.Sky, Palette.Violet))),
+                .background(Palette.Fill),
         )
     }
 }

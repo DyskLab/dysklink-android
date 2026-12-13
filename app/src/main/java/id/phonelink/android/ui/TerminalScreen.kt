@@ -378,13 +378,13 @@ private fun KeyChip(label: String, on: Boolean = false, onClick: () -> Unit) {
     Box(
         Modifier
             .clip(RoundedCornerShape(10.dp))
-            .background(if (on) Palette.Mint else Palette.PanelRaised)
-            .border(1.dp, if (on) Palette.Mint else Palette.Stroke, RoundedCornerShape(10.dp))
+            .background(if (on) Palette.Fill else Palette.PanelRaised)
+            .border(1.dp, if (on) Palette.Fill else Palette.Stroke, RoundedCornerShape(10.dp))
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 9.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(label, color = if (on) Palette.OnAccent else Palette.TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, fontFamily = FontFamily.Monospace)
+        Text(label, color = if (on) Palette.OnFill else Palette.TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, fontFamily = FontFamily.Monospace)
     }
 }
 

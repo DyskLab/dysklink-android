@@ -23,6 +23,8 @@ enum class PhoneFeature(val id: String) {
     Control("control"),
     ScreenTime("screentime"),
     Gallery("gallery"),
+    /** Rename and delete files in internal storage. Needs [Files] too, and is a separate switch so browsing never implies it. */
+    FilesEdit("files-edit"),
 }
 
 /** A gallery file ready to send. */
@@ -163,6 +165,8 @@ class PhoneBridge(
             }
             MessageType.FS_LIST -> listFiles(peerId, envelope.path.orEmpty(), envelope.hidden == true)
             MessageType.FS_GET -> getFile(peerId, envelope.path.orEmpty())
+            MessageType.FS_RENAME -> changeFile(peerId, envelope.path.orEmpty(), envelope.newName) { browser.rename(it, envelope.newName.orEmpty()) }
+            MessageType.FS_DELETE -> changeFile(peerId, envelope.path.orEmpty(), null) { browser.delete(it); null }
             MessageType.SCREEN_REQUEST -> if (isActive(PhoneFeature.Screen)) data.requestScreen(peerId)
             // These two messages only apply to the sending Mac's own session and never start recording.
             MessageType.SCREEN_SYNC -> data.syncScreen(peerId)
@@ -205,6 +209,18 @@ class PhoneBridge(
         sendPages(items, GalleryItem.serializer()) { page, more ->
             send(peerId, Envelope(MessageType.GALLERY, gallery = page, offset = offset, more = more, galleryEnd = end && !more))
         }
+    }
+
+    /** Runs one rename or delete after checking both switches, and always answers with `fs.result`. */
+    private fun changeFile(peerId: String, path: String, newName: String?, change: (String) -> String?) {
+        fun reply(ok: Boolean, name: String?, error: String?) =
+            send(peerId, Envelope(MessageType.FS_RESULT, path = path, newName = name, ok = ok, error = error))
+        if (!isActive(PhoneFeature.Files) || !isActive(PhoneFeature.FilesEdit)) {
+            return reply(false, null, "Changing files is turned off on the phone")
+        }
+        runCatching { change(path) }
+            .onSuccess { reply(true, it ?: newName, null) }
+            .onFailure { reply(false, null, it.message ?: "Can't change the file") }
     }
 
     private fun getFile(peerId: String, path: String) {
@@ -302,7 +318,7 @@ class PhoneBridge(
 
         private val types = setOf(
             MessageType.NOTIFICATION_DISMISS, MessageType.SMS_LIST, MessageType.SMS_SEND,
-            MessageType.CONTACTS_LIST, MessageType.FS_LIST, MessageType.FS_GET, MessageType.USAGE_LIST,
+            MessageType.CONTACTS_LIST, MessageType.FS_LIST, MessageType.FS_GET, MessageType.FS_RENAME, MessageType.FS_DELETE, MessageType.USAGE_LIST,
             MessageType.GALLERY_LIST, MessageType.GALLERY_GET,
             MessageType.SCREEN_REQUEST, MessageType.SCREEN_SYNC, MessageType.SCREEN_STOP, MessageType.CONTROL,
         )
@@ -354,6 +370,30 @@ class FsBrowser(root: File) {
         val folder = resolve(path)
         if (!folder.isDirectory) throw IOException("Not a folder")
         return folder
+    }
+
+    /** Renames a file or folder inside its own folder and returns the new name. Never replaces anything. */
+    fun rename(path: String, newName: String): String {
+        val source = resolve(path)
+        if (source == root) throw IOException("The storage root can't be renamed")
+        val name = newName.trim()
+        if (name.isEmpty() || name == "." || name == ".." || name.length > 255 || name.any { it == '/' || it == '\\' || it == '\u0000' }) {
+            throw IOException("That name isn't allowed")
+        }
+        val target = File(source.parentFile, name)
+        if (target.exists()) throw IOException("\"$name\" already exists here")
+        if (!isInside(target.canonicalFile) || target.canonicalFile.parentFile != source.parentFile) throw IOException("Location not allowed")
+        if (!source.renameTo(target)) throw IOException("Android refused to rename it")
+        return name
+    }
+
+    /** Deletes one file or one empty folder. A folder with anything in it is refused, so nothing is deleted in bulk. */
+    fun delete(path: String) {
+        val target = resolve(path)
+        if (target == root) throw IOException("The storage root can't be deleted")
+        if (target.isDirectory && !target.list().isNullOrEmpty()) throw IOException("The folder isn't empty")
+        if (!target.exists()) throw IOException("It's already gone")
+        if (!target.delete()) throw IOException("Android refused to delete it")
     }
 
     /** A new file for an upload in [folderPath]. Never replaces a file: a taken name gets " (2)" and so on. */
