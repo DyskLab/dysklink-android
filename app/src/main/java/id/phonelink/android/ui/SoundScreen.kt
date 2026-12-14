@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -62,18 +63,13 @@ fun SoundScreen(peerId: String, macName: String, connected: Boolean, isMac: Bool
         }
         if (isMac && AudioShare.canSend) {
             Spacer(Modifier.height(12.dp))
-            GlassCard {
-                var withScreen by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(AudioShare.wantsSoundWithScreen(context)) }
-                androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                    androidx.compose.foundation.layout.Column(Modifier.weight(1f)) {
-                        Text("Sound with this phone's screen", color = Palette.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                        Text(
-                            "When the Mac shows this phone's screen, its sound plays on the Mac too, with the same Android prompt. The Mac can mute it from the screen window.",
-                            color = Palette.TextSecondary, fontSize = 12.sp, lineHeight = 17.sp,
-                        )
-                    }
-                    androidx.compose.material3.Switch(withScreen, { withScreen = it; AudioShare.setSoundWithScreen(context, it) })
-                }
+            var withScreen by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(AudioShare.wantsSoundWithScreen(context)) }
+            ListGroup {
+                ToggleRow(
+                    androidx.compose.material.icons.Icons.Rounded.VolumeUp, TileColor.Orange, "Sound with this phone's screen",
+                    "When the Mac shows this phone's screen, its sound plays on the Mac too, with the same Android prompt. The Mac can mute it from the screen window.",
+                    withScreen,
+                ) { withScreen = it; AudioShare.setSoundWithScreen(context, it) }
             }
         }
         problem?.let {

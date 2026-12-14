@@ -30,6 +30,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material.icons.Icons
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -250,7 +252,7 @@ fun DictationScreen(macName: String, connected: Boolean, onBack: () -> Unit, kin
 
             if (!autoSend || !connected || draft.isNotEmpty()) {
                 GlassCard {
-                    Text("TO SEND", color = Palette.TextFaint, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+                    Text("To send", color = Palette.TextSecondary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                     Spacer(Modifier.height(8.dp))
                     androidx.compose.material3.OutlinedTextField(
                         value = draft,
@@ -274,19 +276,18 @@ fun DictationScreen(macName: String, connected: Boolean, onBack: () -> Unit, kin
                 }
             }
 
-            GlassCard {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text("Type as I speak", color = Palette.TextPrimary, fontSize = 14.sp)
-                        Text("Off: collect the text here first, then send it.", color = Palette.TextFaint, fontSize = 12.sp)
-                    }
-                    Switch(checked = autoSend, onCheckedChange = {
-                        autoSend = it
-                        prefs.edit().putBoolean("autoSend", it).apply()
-                    })
+            ListGroup {
+                ToggleRow(
+                    Icons.Rounded.Mic, TileColor.Blue, "Type as I speak",
+                    "Off: collect the text here first, then send it",
+                    autoSend,
+                ) {
+                    autoSend = it
+                    prefs.edit().putBoolean("autoSend", it).apply()
                 }
-                Spacer(Modifier.height(12.dp))
-                Text("SPOKEN COMMANDS", color = Palette.TextFaint, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+            }
+            GlassCard {
+                Text("Spoken commands", color = Palette.TextSecondary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(6.dp))
                 Text(
                     if (language == DictationLanguage.Indonesian) {

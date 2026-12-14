@@ -123,7 +123,7 @@ private fun NoteCard(note: String?, receivedAt: Long, send: (NotchAction) -> Uni
     val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
     GlassCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("QUICK NOTE", color = Palette.TextFaint, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp,
+            Text("Quick note", color = Palette.TextSecondary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.weight(1f))
             if (draft.isNotEmpty()) {
                 Text(
@@ -181,7 +181,7 @@ private fun FocusCard(snapshot: NotchSnapshot, send: (NotchAction) -> Unit) {
     GlassCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("POMODORO", color = Palette.TextFaint, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+                Text("Pomodoro", color = Palette.TextSecondary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                 Text(
                     "%d:%02d".format(seconds / 60, seconds % 60),
                     color = Palette.TextPrimary,
@@ -234,7 +234,7 @@ private fun DndCard(on: Boolean, hasAccess: Boolean, setOn: (Boolean) -> Unit, o
 private fun WaterCard(snapshot: NotchSnapshot, send: (NotchAction) -> Unit) {
     val water = snapshot.state.water
     GlassCard {
-        Text("WATER", color = Palette.TextFaint, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+        Text("Water", color = Palette.TextSecondary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
         Row(verticalAlignment = Alignment.Bottom) {
             Text(litres(water.totalMl), color = Palette.TextPrimary, fontSize = 34.sp, fontWeight = FontWeight.Bold)
             Text(" / ${litres(water.goalMl)} L", color = Palette.TextSecondary, fontSize = 16.sp, modifier = Modifier.padding(bottom = 6.dp))
@@ -263,7 +263,7 @@ private fun TodoCard(tasks: List<NotchTask>, send: (NotchAction) -> Unit) {
     }
     GlassCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("TODO", color = Palette.TextFaint, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp, modifier = Modifier.weight(1f))
+            Text("Todo", color = Palette.TextSecondary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
             Text("${tasks.count { it.done }}/${tasks.size} done", color = Palette.TextSecondary, fontSize = 12.sp)
         }
         Spacer(Modifier.height(8.dp))

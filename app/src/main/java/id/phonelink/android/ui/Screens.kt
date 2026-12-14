@@ -950,10 +950,9 @@ private fun BackgroundCard(onAllow: () -> Unit, onOpenSettings: () -> Unit) {
 internal fun SectionLabel(text: String) {
     Text(
         text,
-        color = Palette.TextFaint,
-        fontSize = 11.sp,
-        fontWeight = FontWeight.Bold,
-        letterSpacing = 1.2.sp,
+        color = Palette.TextSecondary,
+        fontSize = 13.sp,
+        fontWeight = FontWeight.SemiBold,
         modifier = Modifier.padding(bottom = 10.dp),
     )
 }
@@ -990,7 +989,7 @@ private fun PeerRow(peer: Peer, onClick: () -> Unit) {
 @Composable
 private fun ChargeRow(charge: id.phonelink.android.core.MacCharge, onAction: (String) -> Unit) {
     Spacer(Modifier.height(14.dp))
-    Text("CHARGING", color = Palette.TextFaint, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+    Text("Charging", color = Palette.TextSecondary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
     Spacer(Modifier.height(4.dp))
     Text(charge.status, color = Palette.TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
     Spacer(Modifier.height(10.dp))

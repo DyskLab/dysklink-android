@@ -234,7 +234,7 @@ fun FileHistoryScreen(
 
             groups.forEach { (label, items) ->
                 item(key = "day:$label") {
-                    Text(label.uppercase(), color = Palette.TextFaint, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp, modifier = Modifier.padding(top = 16.dp, bottom = 12.dp))
+                    Text(label, color = Palette.TextSecondary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 16.dp, bottom = 12.dp))
                 }
                 // One lazy row per transfer, drawn as slices of one card, so 500 entries don't all compose at once.
                 // IDs come from other devices, so two can share one: the key also names the device and the time.
@@ -323,7 +323,7 @@ fun DeviceFilesCard(
     GlassCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(title, color = Palette.TextFaint, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+                Text(title, color = Palette.TextSecondary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                 Text(
                     when {
                         active.isNotEmpty() -> "${active.size} in progress"

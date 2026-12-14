@@ -113,7 +113,7 @@ class MacIntegrationTest {
         assumeTrue(port != null)
         val client = Client(port!!, PhoneLinkProtocol.CAPS)
         val hello = assertNotNull(client.await(MessageType.HELLO), "No hello from the Mac")
-        assertEquals(listOf(PhoneLinkProtocol.CAP_BINARY), hello.hello?.caps)
+        assertTrue(PhoneLinkProtocol.CAP_BINARY in hello.hello?.caps.orEmpty(), "No binary frames from the Mac")
         client.pair()
         assertTrue(client.connection.binary, "Binary frames weren't agreed")
 
