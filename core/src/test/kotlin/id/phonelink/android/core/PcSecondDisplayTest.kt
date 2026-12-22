@@ -71,6 +71,26 @@ class PcSecondDisplayTest {
         assertFalse(Peer("x", "X", "android", "", true, true, null, caps = PhoneLinkProtocol.PC_CAPS + PhoneLinkProtocol.CAP_PC_DISPLAY).canExtend)
     }
 
+    @Test
+    fun aLaterHelloAddsOrDropsOnlyTheSecondDisplay() {
+        val pc = Pc(PhoneLinkProtocol.PC_CAPS)
+        val phone = Phone()
+        val phoneId = paired(pc, phone)
+        fun peer() = phone.manager.peers.value.first { it.id == pc.hub.deviceId }
+        fun again(platform: String, caps: List<String>) = pc.hub.sendRemote(
+            phoneId, Envelope(MessageType.HELLO, hello = Hello("Renamed", platform, "Test", PhoneLinkProtocol.VERSION, true, "1.0.0", caps)),
+        )
+        assertFalse(peer().canExtend)
+        again("macos", listOf(PhoneLinkProtocol.CAP_PC_DISPLAY, "made-up"))
+        waitUntil("Second display switched on") { peer().canExtend }
+        assertEquals(PhoneLinkProtocol.PC_CAPS + PhoneLinkProtocol.CAP_PC_DISPLAY, peer().caps, "Nothing else is taken")
+        assertEquals("linux", peer().platform)
+        assertEquals("Test PC", peer().name)
+        again("linux", emptyList())
+        waitUntil("Second display switched off") { !peer().canExtend }
+        assertEquals(PhoneLinkProtocol.PC_CAPS, peer().caps)
+    }
+
     /** A monitor that appears when opened: one colour, and a "JPEG" with its size in it. */
     private class FakeMonitor(val width: Int, val height: Int, val handlesTaps: Boolean) : PcExtraDisplay {
         val released = AtomicInteger()

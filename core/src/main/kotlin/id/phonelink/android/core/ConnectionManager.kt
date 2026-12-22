@@ -660,8 +660,19 @@ class ConnectionManager(
         when (envelope.type) {
             MessageType.HELLO -> {
                 val hello = envelope.hello ?: return@locked
-                // One hello per connection. A second one could claim to be a different kind of device.
-                if (connection.hello != null) return@locked
+                // One hello per connection. A second one could claim to be a different kind of device, so all it
+                // changes is whether a paired computer can add a second display now, which its owner switches there.
+                connection.hello?.let { first ->
+                    if (id in records && !isPhone(connection)) {
+                        val display = PhoneLinkProtocol.CAP_PC_DISPLAY
+                        val caps = first.caps.orEmpty() - display + hello.caps.orEmpty().filter { it == display }.take(1)
+                        if (caps.size != first.caps.orEmpty().size) {
+                            connection.hello = first.copy(caps = caps)
+                            publishPeers()
+                        }
+                    }
+                    return@locked
+                }
                 // Computers never dial a phone, so whatever dialed in and calls itself one is hung up on.
                 if (connection.inbound && hello.platform in PhoneLinkProtocol.COMPUTERS) {
                     CoreLog.w(TAG, "INBOUND_COMPUTER $id says ${hello.platform}")

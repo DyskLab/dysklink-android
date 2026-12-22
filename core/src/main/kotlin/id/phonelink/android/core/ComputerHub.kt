@@ -736,9 +736,10 @@ class ComputerHub(
             screenSource = source
         }
         _screenTo.value = id
+        // Said before the first picture can get there.
+        runCatching { events.screenViewed(id) }
         sender.start()
         CoreLog.i(TAG, "SCREEN_OUT_STARTED $id ${display.width}x${display.height}")
-        runCatching { events.screenViewed(id) }
     }
 
     /**
